@@ -97,12 +97,22 @@ const Navbar = () => {
             <BrandLogo size={28} />
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
             {navLinks.map((link) => (
               <NavLink key={link.to} to={link.to} className={navItemClass}>
                 {link.label}
               </NavLink>
             ))}
+            <NavLink
+              to="/quote"
+              className={({ isActive }) =>
+                `inline-flex min-h-9 items-center border px-3 text-[15px] font-semibold text-foreground transition-colors ${
+                  isActive ? "border-ink" : "border-rule hover:border-foreground"
+                }`
+              }
+            >
+              Get an instant quote
+            </NavLink>
           </nav>
 
           <div className="flex items-center gap-1 sm:gap-3">
@@ -178,7 +188,7 @@ const Navbar = () => {
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="inline-flex min-h-11 items-center pl-2 text-[15px] font-semibold text-foreground md:hidden"
+              className="inline-flex min-h-11 items-center pl-2 text-[15px] font-semibold text-foreground lg:hidden"
               aria-expanded={menuOpen}
               aria-controls="site-menu"
             >
@@ -213,7 +223,7 @@ const Navbar = () => {
               </button>
             </div>
             <nav aria-label="Main" className="frame ruled flex-1 overflow-y-auto pt-2">
-              {[{ to: "/", label: "Home" }, ...navLinks, { to: "/quote", label: "Get a price for your file" }].map((link) => (
+              {[{ to: "/", label: "Home" }, ...navLinks, { to: "/quote", label: "Get an instant quote" }].map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}

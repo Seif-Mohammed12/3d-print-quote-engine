@@ -2,7 +2,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import { Panel } from "@/components/admin/ui";
 
 /**
- * Quotes are not connected. Custom quotes are "coming soon" on the site, the old STL upload and
+ * Quotes are not connected. The quote page embeds the 3D Print OS quoter, the old STL upload and
  * quote email endpoints are switched off, and the 3D Print OS quoter keeps its quotes in its
  * own database with no server-to-server API this site can read. This page says so plainly
  * instead of showing an inbox with nothing behind it.
@@ -16,7 +16,7 @@ export default function AdminQuotes() {
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-amber-300">Not connected</p>
             <h2 className="mt-2 text-xl font-bold">Quotes are not connected yet</h2>
             <p className="mt-2 text-muted-foreground">
-              The website's quote page says “coming soon” and sends people to WhatsApp, so no quote requests reach this admin. Quote
+              The website's quote page runs the 3D Print OS quoter. Its quotes and orders appear in the 3D Print OS console, not in this admin. Quote
               requests sent on WhatsApp or by email aren't tracked here either.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -34,7 +34,7 @@ export default function AdminQuotes() {
           <dl className="divide-y divide-border text-sm">
             <div className="grid gap-1 px-5 py-3 sm:grid-cols-[180px_1fr]">
               <dt className="text-muted-foreground">Website quote page</dt>
-              <dd>Static “coming soon” page with a WhatsApp button.</dd>
+              <dd>3D Print OS instant quoter, with a WhatsApp fallback if it doesn’t load.</dd>
             </div>
             <div className="grid gap-1 px-5 py-3 sm:grid-cols-[180px_1fr]">
               <dt className="text-muted-foreground">Old STL upload flow</dt>

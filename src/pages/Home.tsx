@@ -59,8 +59,8 @@ const Home = () => {
               <Link to="/products" className="btn-primary">
                 Browse the shop
               </Link>
-              <Link to="/quote" className="group inline-flex min-h-11 items-center gap-1.5 font-semibold text-foreground/80 hover:text-foreground">
-                Print your own file <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              <Link to="/quote" className="btn-secondary group">
+                Get an instant quote <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
           </div>
