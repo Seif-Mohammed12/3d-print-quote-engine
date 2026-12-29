@@ -136,7 +136,7 @@ export default function ProductCart() {
                           <button
                             type="button"
                             onClick={() => removeProductFromCart(item.id)}
-                            className="mt-3 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+                            className="-mb-3 mt-1 inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
                           >
                             <Trash2 className="h-4 w-4" /> Remove
                           </button>

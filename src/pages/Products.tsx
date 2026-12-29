@@ -105,7 +105,7 @@ export default function Products() {
           <div className="grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i}>
-                <div className="aspect-square animate-pulse bg-card" />
+                <div className="aspect-[3/2] animate-pulse bg-card" />
                 <div className="mt-4 h-6 w-2/3 animate-pulse bg-card" />
                 <div className="mt-2 h-4 w-1/3 animate-pulse bg-card" />
               </div>
@@ -138,20 +138,20 @@ export default function Products() {
                       loading={idx < 2 ? "eager" : "lazy"}
                     />
                   </Link>
-                  <div className="mt-4 flex items-start justify-between gap-4">
+                  <div className="mt-3 flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <h2 className="text-xl font-semibold leading-tight tracking-[-0.015em]">
-                        <Link to={productHref(product)} className="inline-block py-1.5 hover:underline hover:decoration-ink hover:decoration-2 hover:underline-offset-4">
+                        <Link to={productHref(product)} className="inline-block py-2.5 hover:underline hover:decoration-ink hover:decoration-2 hover:underline-offset-4">
                           {product.name}
                         </Link>
                       </h2>
-                      <p className="mt-1 text-sm text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {productCategoryLabel(product)}
                         {product.isBundle ? <span className="text-ink"> · Bundle</span> : null}
                         {product.primaryColors.length > 1 ? ` · ${product.primaryColors.length} colours` : ""}
                       </p>
                     </div>
-                    <p className="shrink-0 text-right">
+                    <p className="shrink-0 pt-1.5 text-right">
                       <span className="block text-lg font-semibold">{formatEGP(effectivePrice(product))}</span>
                       {hasDiscount(product) ? (
                         <span className="block text-xs text-muted-foreground line-through">{formatEGP(product.basePrice)}</span>
