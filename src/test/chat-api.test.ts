@@ -5,7 +5,7 @@ import { chatSettings } from "../../api/_lib/chat/config.js";
 import { ProviderError } from "../../api/_lib/chat/gemini.js";
 import { maskPersonalData } from "../../api/_lib/chat/mask.js";
 import { checkRateLimit, hashVisitor, visitorIp } from "../../api/_lib/chat/rate-limit.js";
-import { whatsappMessage } from "../../api/_lib/chat/respond.js";
+import { hasUnknownPercentage, whatsappMessage } from "../../api/_lib/chat/respond.js";
 import { customerLanguage } from "../../api/_lib/chat/language.js";
 import { buildSystemPrompt } from "../../api/_lib/chat/system-prompt.js";
 import { UNAVAILABLE_MESSAGE, whatsappLink } from "../../shared/assistant.js";
@@ -279,6 +279,23 @@ describe("when the AI fails", () => {
     const { status, body, deps } = await call(post({ message: "hi" }), { generateReply: failing(err) });
     expect(deps.generateReply).toHaveBeenCalledTimes(2);
     expect([status, body.error]).toEqual([503, "I can't answer right now. Message us on WhatsApp and we'll help."]);
+  });
+
+  it("throws away a wrong deposit percentage and asks again", async () => {
+    const wrong = answer({ reply: "el deposit 55%", productSlugs: [] });
+    const right = answer({ reply: "el deposit 50%", productSlugs: [] });
+    const generateReply = vi.fn().mockResolvedValueOnce(wrong).mockResolvedValueOnce(right);
+    const { body } = await call(post({ message: "deposit kam?" }), { generateReply });
+    expect(generateReply).toHaveBeenCalledTimes(2);
+    expect(body.reply).toBe("el deposit 50%");
+  });
+
+  it("only accepts percentages from the facts or the customer", () => {
+    const check = (reply: string, ...sources: string[]) => hasUnknownPercentage({ reply, handoff: null }, sources);
+    expect(check("عربون ٥٠٪ مقدم", "a 50% deposit")).toBe(false);
+    expect(check("عربون ٥٥٪ مقدم", "a 50% deposit")).toBe(true);
+    expect(check("I can't give 30% off", "a 50% deposit", "give me 30% off")).toBe(false);
+    expect(check("It costs 550 EGP", "a 50% deposit")).toBe(false);
   });
 
   it("does not retry a bad key", async () => {
