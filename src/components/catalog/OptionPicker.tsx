@@ -1,5 +1,5 @@
 import type { ProductOptionGroup } from "@/lib/brand-catalog";
-import { formatEGP } from "@/lib/catalog-format";
+import { formatEGP, optionTextProblem } from "@/lib/catalog-format";
 import { cn } from "@/lib/utils";
 
 function deltaText(n: number) {
@@ -15,11 +15,40 @@ type OptionPickerProps = {
 };
 
 /**
- * One option group (size, pattern, finish…) shown the way the admin chose: buttons, swatches
- * or a dropdown. Unavailable values stay visible but can't be picked. Price changes are shown
+ * One option group (size, pattern, finish…) shown the way the admin chose: buttons, swatches,
+ * a dropdown, or a box the customer types in (`value` is then the text itself). Unavailable values stay visible but can't be picked. Price changes are shown
  * next to each value; the server recalculates them at checkout.
  */
 export default function OptionPicker({ group, value, onChange, className }: OptionPickerProps) {
+  if (group.displayType === "text") {
+    const id = `opt-${group.id}`;
+    const problem = optionTextProblem(group, value);
+    return (
+      <div className={cn("min-w-0", className)}>
+        <label htmlFor={id} className="block text-[15px] font-semibold">
+          {group.name}
+          {!group.isRequired ? <span className="ml-1 font-normal text-muted-foreground">(optional)</span> : null}
+        </label>
+        <input
+          id={id}
+          type="text"
+          dir="auto"
+          autoComplete="off"
+          value={value}
+          maxLength={group.maxLength}
+          required={group.isRequired}
+          aria-invalid={Boolean(problem)}
+          aria-describedby={`${id}-hint`}
+          onChange={(e) => onChange(e.target.value)}
+          className="mt-3 h-12 w-full border border-rule bg-background px-3 text-base text-foreground focus-visible:border-foreground"
+        />
+        <p id={`${id}-hint`} className="mt-2 text-sm text-muted-foreground">
+          Arabic or English{group.maxLength ? `, up to ${group.maxLength} characters` : ""}. We print it exactly as you type it.
+        </p>
+      </div>
+    );
+  }
+
   const selected = group.values.find((v) => v.id === value);
   const legend = (
     <legend className="flex w-full items-baseline justify-between gap-3 text-[15px]">

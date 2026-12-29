@@ -3,7 +3,8 @@ import { requireAdmin } from "./_lib/admin-auth.js";
 import { parseJsonBody, isMissingSchema, setupRequired } from "./_lib/schema.js";
 import { cleanText, isUuidValue } from "./_lib/product-admin.js";
 
-const DISPLAY = new Set(["buttons", "swatches", "dropdown"]);
+const DISPLAY = new Set(["buttons", "swatches", "dropdown", "text"]);
+const TEXT_OPTION_MIGRATION = "supabase/migrations/20261230_text_option_type.sql";
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const MAX_GROUPS = 10;
 const MAX_VALUES = 40;
@@ -21,6 +22,11 @@ function validate(groups) {
     if (g.id != null && !isUuidValue(g.id)) return { error: "Invalid option group id" };
     const displayType = DISPLAY.has(g.displayType) ? g.displayType : null;
     if (!displayType) return { error: `“${name}” needs a display type` };
+    if (displayType === "text") {
+      // The customer types the answer, so there are no values to choose from.
+      out.push({ id: g.id || null, name, display_type: displayType, is_required: g.isRequired !== false, values: [] });
+      continue;
+    }
     const values = Array.isArray(g.values) ? g.values : [];
     if (!values.length) return { error: `“${name}” needs at least one value` };
     if (values.length > MAX_VALUES) return { error: `“${name}” has more than ${MAX_VALUES} values` };
@@ -59,7 +65,7 @@ function validate(groups) {
 /**
  * Save a product's option groups and values (manager or admin) in one transaction.
  * Body: { productId, groups: [{ id?, name, displayType, isRequired, values: [{ id?, label, swatchHex,
- * priceDelta, gramsDelta, isAvailable }] }] }. Removed values unlink their photos automatically.
+ * priceDelta, gramsDelta, isAvailable }] }] }. "text" groups have no values. Removed values unlink their photos automatically.
  */
 export const handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
@@ -93,6 +99,7 @@ export const handler = async (event) => {
   const { error } = await supabase.rpc("admin_save_product_options", { p_product_id: productId, p_groups: checked.value });
   if (error) {
     if (isMissingSchema(error) || /admin_save_product_options/.test(error.message || "")) return setupRequired("Product options");
+    if (error.code === "23514" && /display_type/.test(error.message || "")) return setupRequired("Typed text options", TEXT_OPTION_MIGRATION);
     if (error.code === "P0001" || error.code === "P0002") return json(400, { error: error.message });
     return json(500, { error: error.message });
   }

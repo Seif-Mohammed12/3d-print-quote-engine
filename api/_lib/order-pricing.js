@@ -16,6 +16,8 @@ export const LIMITS = {
   color: 60,
   colorId: 100,
   options: 10,
+  /** Longest text a customer can type for a text option, such as a name. */
+  optionText: 12,
   guestTokenMin: 16,
   guestTokenMax: 128,
 };
@@ -107,9 +109,10 @@ export function normalizeRequestedItems(body) {
     }
     const options = [];
     for (const o of rawOptions) {
-      if (!isUuid(o?.groupId) || !isUuid(o?.valueId)) return { error: "One of the items in your order has invalid options." };
+      const isText = typeof o?.text === "string";
+      if (!isUuid(o?.groupId) || (!isText && !isUuid(o?.valueId))) return { error: "One of the items in your order has invalid options." };
       if (options.some((x) => x.groupId === o.groupId.toLowerCase())) return { error: "One of the items in your order has invalid options." };
-      options.push({ groupId: o.groupId.toLowerCase(), valueId: o.valueId.toLowerCase() });
+      options.push(isText ? { groupId: o.groupId.toLowerCase(), text: o.text } : { groupId: o.groupId.toLowerCase(), valueId: o.valueId.toLowerCase() });
     }
     items.push({
       productId: productId.toLowerCase(),
@@ -138,9 +141,24 @@ export function resolveColour(colours, requestedId, requestedName, roleLabel) {
   return { value: colour };
 }
 
+// Letters in any script (Arabic and English included) with their marks, numbers, spaces and a
+// little punctuation. Anything else can't be relied on to print, and could hide text in an order.
+const OPTION_TEXT_RE = /^[\p{L}\p{M}\p{N} .'’&-]+$/u;
+
+/** Check text a customer typed for an option. Returns { value } ("" when empty) or { error }. */
+export function checkOptionText(raw, groupName) {
+  const text = String(raw ?? "").normalize("NFC").trim().replace(/ {2,}/g, " ");
+  if (!text) return { value: "" };
+  if ([...text].length > LIMITS.optionText) return { error: `${groupName} can be at most ${LIMITS.optionText} characters.` };
+  if (!OPTION_TEXT_RE.test(text) || !/[\p{L}\p{N}]/u.test(text)) {
+    return { error: `${groupName} can only use Arabic or English letters, numbers and spaces.` };
+  }
+  return { value: text };
+}
+
 /**
  * Check a line's option choices against the product's option groups and return the price and
- * weight adjustments. `groups` is [{ id, name, is_required, values: [{ id, label, price_delta,
+ * weight adjustments. `groups` is [{ id, name, display_type, is_required, values: [{ id, label, price_delta,
  * grams_delta, is_available }] }] for this product.
  */
 export function resolveOptions(groups, requested, productName) {
@@ -149,6 +167,14 @@ export function resolveOptions(groups, requested, productName) {
   for (const r of requested || []) {
     const group = byGroup.get(r.groupId);
     if (!group) return { error: `The options for ${productName} have changed. Please add it to your cart again.` };
+    if (group.display_type === "text") {
+      // A choice saved before the option became typed text can't be trusted to be the text.
+      if (typeof r.text !== "string") return { error: `The options for ${productName} have changed. Please add it to your cart again.` };
+      const text = checkOptionText(r.text, group.name);
+      if (text.error) return { error: text.error };
+      if (text.value) chosen.push({ groupId: group.id, group: group.name, valueId: null, value: text.value, priceDelta: 0, gramsDelta: 0 });
+      continue;
+    }
     const value = (group.values || []).find((v) => v.id === r.valueId);
     if (!value) return { error: `The options for ${productName} have changed. Please add it to your cart again.` };
     if (!value.is_available) return { error: `${group.name} “${value.label}” for ${productName} isn't available right now.` };
@@ -163,7 +189,7 @@ export function resolveOptions(groups, requested, productName) {
   }
   for (const g of groups || []) {
     if (g.is_required && !chosen.some((c) => c.groupId === g.id)) {
-      return { error: `Please choose ${String(g.name).toLowerCase()} for ${productName}.` };
+      return { error: `Please ${g.display_type === "text" ? "enter" : "choose"} ${String(g.name).toLowerCase()} for ${productName}.` };
     }
   }
   return { value: chosen };

@@ -14,6 +14,7 @@ const DISPLAY_LABEL: Record<OptionDisplay, string> = {
   buttons: "Buttons",
   swatches: "Swatches",
   dropdown: "Dropdown",
+  text: "Typed text",
 };
 
 function signed(n: number) {
@@ -69,6 +70,7 @@ export default function OptionsTab({
   const problems: string[] = [];
   drafts.forEach((g, gi) => {
     if (!g.name.trim()) problems.push(`Group ${gi + 1} needs a name.`);
+    if (g.displayType === "text") return;
     if (!g.values.length) problems.push(`“${g.name || `Group ${gi + 1}`}” needs at least one value.`);
     if (g.isRequired && g.values.length && !g.values.some((v) => v.isAvailable)) {
       problems.push(`“${g.name}” is required but has no available values, so nobody could order it.`);
@@ -152,6 +154,12 @@ export default function OptionsTab({
               </div>
             </div>
 
+            {g.displayType === "text" ? (
+              <p className="p-3 text-sm text-muted-foreground">
+                The customer types this in Arabic or English, for example the name on a keychain. It's saved with the order.
+              </p>
+            ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px]">
                 <thead>
@@ -234,6 +242,8 @@ export default function OptionsTab({
                 <Plus className="h-4 w-4" aria-hidden="true" /> Add value
               </button>
             </div>
+            </>
+            )}
           </section>
         ))}
       </fieldset>

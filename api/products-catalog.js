@@ -1,6 +1,7 @@
 import { json } from "./_lib/http.js";
 import { getSupabaseForPublicRead } from "./_lib/supabase-admin.js";
 import { isMissingSchema } from "./_lib/schema.js";
+import { LIMITS } from "./_lib/order-pricing.js";
 
 function mapColour(c, outOfStock) {
   return { id: c.color_id, name: c.name, hex: c.hex, ...(outOfStock.has(c.color_id) ? { outOfStock: true } : {}) };
@@ -143,13 +144,15 @@ export const handler = async (event) => {
     for (const v of values) (valuesByGroup[v.group_id] ||= []).push(v);
     const optionsByProduct = {};
     for (const g of groups) {
-      const groupValues = valuesByGroup[g.id] || [];
-      if (!groupValues.length) continue;
+      const isText = g.display_type === "text";
+      const groupValues = isText ? [] : valuesByGroup[g.id] || [];
+      if (!isText && !groupValues.length) continue;
       (optionsByProduct[g.product_id] ||= []).push({
         id: g.id,
         name: g.name,
         displayType: g.display_type,
         isRequired: Boolean(g.is_required),
+        ...(isText ? { maxLength: LIMITS.optionText } : {}),
         values: groupValues.map((v) => ({
           id: v.id,
           label: v.label,

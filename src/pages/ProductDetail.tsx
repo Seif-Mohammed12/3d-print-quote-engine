@@ -14,7 +14,7 @@ import {
   formatEGP,
   hasDiscount,
   imagesForSelection,
-  missingRequiredOptions,
+  optionsBlockedReason,
   priceWithOptions,
   productCategoryLabel,
   selectedOptions,
@@ -60,6 +60,10 @@ export default function ProductDetail() {
     setOptionSelection((prev) => {
       const next = defaultOptionSelection(product);
       for (const g of product.optionGroups || []) {
+        if (g.displayType === "text") {
+          next[g.id] = prev[g.id] || "";
+          continue;
+        }
         const kept = g.values.find((v) => v.id === prev[g.id] && v.isAvailable);
         if (kept) next[g.id] = kept.id;
       }
@@ -67,7 +71,13 @@ export default function ProductDetail() {
     });
   }, [product]);
 
-  const chosenValueIds = useMemo(() => Object.values(optionSelection).filter(Boolean), [optionSelection]);
+  // Typed text is left out: it has no photos, and typing shouldn't move the gallery.
+  const chosenValueIds = useMemo(() => {
+    const typed = new Set((product?.optionGroups || []).filter((g) => g.displayType === "text").map((g) => g.id));
+    return Object.entries(optionSelection)
+      .filter(([groupId, valueId]) => valueId && !typed.has(groupId))
+      .map(([, valueId]) => valueId);
+  }, [product, optionSelection]);
   const chosenKey = chosenValueIds.join(",");
 
   // A new product or a new colour starts the gallery at its first photo.
@@ -135,7 +145,6 @@ export default function ProductDetail() {
   const currentImage = images[activeImageIdx] || images[0];
   const options = selectedOptions(product, optionSelection);
   const price = priceWithOptions(product, options);
-  const missing = missingRequiredOptions(product, optionSelection);
   const selectedPrimary = product.primaryColors.find((color) => color.id === selectedPrimaryId);
   const selectedSecondary = product.secondaryColors.find((color) => color.id === selectedSecondaryId);
   const hasSecondaryColors = product.secondaryColors.length > 0;
@@ -144,9 +153,7 @@ export default function ProductDetail() {
     (hasSecondaryColors && (!selectedSecondary || Boolean(selectedSecondary.outOfStock)));
   const blockedReason = colourUnavailable
     ? "This colour is out of stock right now"
-    : missing.length
-      ? `Choose ${missing.map((g) => g.name.toLowerCase()).join(" and ")}`
-      : "";
+    : optionsBlockedReason(product, optionSelection);
   const hasMultipleImages = images.length > 1;
   const no = catalogueNo(products, product.id);
   const colourSummary = [selectedPrimary?.name, hasSecondaryColors ? selectedSecondary?.name : null, ...options.map((o) => o.valueLabel)]

@@ -7,7 +7,7 @@ import CheckoutAuthPrompt from "@/components/CheckoutAuthPrompt";
 import { toast } from "sonner";
 import { useCart, type ProductCartItem } from "@/lib/cart-context";
 import type { Product, SelectedOption } from "@/lib/brand-catalog";
-import { liveOptions, priceWithOptions } from "@/lib/catalog-format";
+import { liveOptions, optionForOrder, priceWithOptions } from "@/lib/catalog-format";
 import {
   getProduct,
   type PaymentMethod,
@@ -387,7 +387,7 @@ export default function ProductCheckout() {
                   secondaryColor: line.secondary?.name || "",
                   primaryColorId: line.item.primaryColorId || "",
                   secondaryColorId: line.item.secondaryColorId || "",
-                  options: line.options.map((o) => ({ groupId: o.groupId, valueId: o.valueId })),
+                  options: line.options.map(optionForOrder),
                   bundleItems: line.item.bundleItems || line.product!.bundleItems || [],
                   discount:
                     line.product!.discount?.enabled && line.product!.discount.price
@@ -417,7 +417,7 @@ export default function ProductCheckout() {
                 secondaryColor: secondary?.name || "",
                 primaryColorId: draft!.primaryColorId || "",
                 secondaryColorId: draft!.secondaryColorId || "",
-                options: singleOptions.map((o) => ({ groupId: o.groupId, valueId: o.valueId })),
+                options: singleOptions.map(optionForOrder),
                 bundleItems: draft!.bundleItems || product!.bundleItems || [],
                 discount: product!.discount?.enabled
                   ? { oldPrice: product!.basePrice, newPrice: product!.discount.price }
