@@ -1,4 +1,4 @@
-import { DELIVERY_GROUPS, PRICE_ON_REQUEST } from "../../../shared/delivery.js";
+import { DELIVERY_GROUPS, DELIVERY_PRICE_NOTE, PRICE_ON_REQUEST } from "../../../shared/delivery.js";
 
 // What the assistant may say about the shop, besides the catalogue. Each fact comes from a page
 // of the site, or from the owner where marked; if that changes, change it here too. Anything
@@ -10,6 +10,7 @@ export const SHOP_FACTS = [
   // src/pages/Home.tsx, src/pages/ProductDetail.tsx, src/pages/ProductCheckout.tsx
   "Printing usually takes about 48 hours. Delivery time is extra. The studio confirms the timing after the order.",
   `Delivery is by Bosta. The price is per order and depends on the governorate: ${DELIVERY_GROUPS.map((g) => `${g.governorates.join(", ")}: ${g.price} EGP`).join("; ")}. For ${PRICE_ON_REQUEST.join(", ")}, the studio confirms the price after the order. Bosta does not deliver to North Sinai, or to some places in other governorates. Checkout lists the areas it reaches.`,
+  `What the website tells customers about delivery prices: ${DELIVERY_PRICE_NOTE}`,
   "The deposit is 50% of the products, without delivery. Delivery is paid with the rest.",
   "Pickup in New Cairo is free, by arrangement.",
   "Customers order on the website: open the product page, choose a colour, add to cart and check out. No account is needed.",

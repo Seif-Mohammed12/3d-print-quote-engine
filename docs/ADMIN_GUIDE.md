@@ -378,4 +378,4 @@ Code lives in `src/pages/admin/` (pages), `src/components/admin/` (shell, palett
 - **No admin-user management screen.**
 - **Stock doesn't limit sales.**
 - **Some delivery fees aren't in totals:** New Valley, North Coast and South Sinai have no set price, and older Aramex orders have none either. Confirm those with the customer.
-- **Delivery prices are in the code** (`shared/delivery.js`), one flat price per order whatever its size. Bosta charges more for bulky parcels.
+- **Delivery prices are in the code** (`shared/delivery.js`), one price per order. They cover Bosta's small and medium parcels, up to a 40 x 35 cm bag. Bosta's bulky prices start above 50 x 100 cm, and its limit is 20 kg. Customers are told a larger or heavier order can cost more, so contact them with the new price before you ship; the site doesn't change the order's total for you.

@@ -23,7 +23,7 @@ import { supabase } from "@/lib/supabase";
 import { DepositNotice } from "@/components/DepositPanel";
 import { PAYMENT_METHODS, depositFor } from "../../shared/order-deposit.js";
 import { BOSTA_GOVERNORATES, bostaDelivery, findArea, findGovernorate } from "../../shared/bosta.js";
-import { DELIVERY_PRICE_RANGE, deliveryCostNote, deliveryPrice, totalLabel } from "../../shared/delivery.js";
+import { DELIVERY_PRICE_NOTE, DELIVERY_PRICE_RANGE, deliveryCostNote, deliveryPrice, totalLabel } from "../../shared/delivery.js";
 import { sessionStore } from "@/lib/storage";
 
 type CheckoutMode = "loading" | "single" | "cart" | "empty";
@@ -622,6 +622,7 @@ export default function ProductCheckout() {
                     <p className="text-xs text-muted-foreground mt-2">
                       Pickup is free, in New Cairo. Delivery is {DELIVERY_PRICE_RANGE} for most areas.
                     </p>
+                    {shipping === "bosta" ? <p className="text-xs text-muted-foreground mt-2">{DELIVERY_PRICE_NOTE}</p> : null}
                   </div>
 
                   <div>

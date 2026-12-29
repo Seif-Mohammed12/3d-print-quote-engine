@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CartProvider } from "@/lib/cart-context";
 import ProductCheckout from "@/pages/ProductCheckout";
+import { DELIVERY_PRICE_NOTE } from "../../shared/delivery.js";
 
 const mocks = vi.hoisted(() => ({ createOrder: vi.fn() }));
 
@@ -109,6 +110,7 @@ describe("what checkout is buying", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Bosta delivery" }));
     expect(screen.getAllByText("Choose your governorate").length).toBeGreaterThan(1);
     expect(screen.getByLabelText("Area *")).toBeDisabled();
+    expect(screen.getByText(DELIVERY_PRICE_NOTE)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Governorate *"), { target: { value: "Aswan" } });
     expect(screen.getByText("1570 EGP")).toBeInTheDocument();
     // Another governorate clears the area and changes the price.
@@ -132,5 +134,6 @@ describe("what checkout is buying", () => {
     expect(screen.queryByText("0 EGP")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pickup" }));
     expect(screen.getAllByText("Free (pickup)").length).toBeGreaterThan(0);
+    expect(screen.queryByText(DELIVERY_PRICE_NOTE)).toBeNull();
   });
 });

@@ -6,7 +6,7 @@ import { FileText } from "lucide-react";
 import ReceiptPdfDialog from "@/components/ReceiptPdfDialog";
 import { DepositSteps } from "@/components/DepositPanel";
 import { NON_REFUNDABLE, depositFor, paymentMethodLabel } from "../../shared/order-deposit.js";
-import { courierName, deliveryCostNote, deliveryLabel, totalLabel } from "../../shared/delivery.js";
+import { DELIVERY_PRICE_NOTE, courierName, deliveryCostNote, deliveryLabel, totalLabel } from "../../shared/delivery.js";
 import { sessionStore } from "@/lib/storage";
 
 export default function ProductOrderConfirmation() {
@@ -171,6 +171,7 @@ export default function ProductOrderConfirmation() {
                     ? " (cost not included yet)"
                     : `, ${order.totals?.shipping} EGP`
                   : ""}
+                {order.shipping?.method === "bosta" ? <p className="mt-1">{DELIVERY_PRICE_NOTE}</p> : null}
               </div>
               <div>
                 <span className="text-foreground font-medium">Payment:</span>{" "}

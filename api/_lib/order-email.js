@@ -1,6 +1,6 @@
 // Product order emails, built only from data the server has already validated and priced.
 import { whatsappLink } from "../../shared/assistant.js";
-import { courierName, deliveryCostNote, deliveryLabel, restDue, totalLabel } from "../../shared/delivery.js";
+import { DELIVERY_PRICE_NOTE, courierName, deliveryCostNote, deliveryLabel, restDue, totalLabel } from "../../shared/delivery.js";
 import { NON_REFUNDABLE, depositMessage, paymentMethodInText, paymentMethodLabel } from "../../shared/order-deposit.js";
 
 export function escapeHtml(value) {
@@ -136,6 +136,7 @@ export function buildCustomerOrderHtml({ orderCode, shipping, payment, items, to
       <h3 ${H3}>Shipping &amp; Payment</h3>
       <p style="margin: 0 0 14px; font-size: 14px;">
         <strong>Shipping:</strong> ${e(shippingLabel)}<br/>
+        ${shipping.method === "bosta" ? `${e(DELIVERY_PRICE_NOTE)}<br/>` : ""}
         <strong>Payment:</strong> ${e(paymentMethodLabel(payment.method))}
       </p>
       ${totalsBlock(totals, shipping.method)}

@@ -25,6 +25,13 @@ export const PRICE_ON_REQUEST = ["New Valley", "North Coast", "South Sinai"];
 const prices = DELIVERY_GROUPS.map((g) => g.price);
 export const DELIVERY_PRICE_RANGE = `${Math.min(...prices)} to ${Math.max(...prices)} EGP`;
 
+/**
+ * Said wherever a customer agrees to a delivery price. The prices cover Bosta's small and medium
+ * parcels, up to a 40 x 35 cm bag; its bulky prices start above 50 x 100 cm, and 20 kg is its limit.
+ */
+export const DELIVERY_PRICE_NOTE =
+  "Delivery can cost more for some orders, depending on their weight and size. If yours does, we'll contact you with the new price before we ship.";
+
 /** The price for a governorate, or null when the studio has to confirm it. */
 export function deliveryPrice(governorate) {
   return DELIVERY_GROUPS.find((g) => g.governorates.includes(governorate))?.price ?? null;
