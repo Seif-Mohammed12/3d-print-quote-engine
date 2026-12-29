@@ -1,7 +1,16 @@
 import { json } from "./_lib/http.js";
 import { getSupabaseForPublicRead } from "./_lib/supabase-admin.js";
 import { isMissingSchema } from "./_lib/schema.js";
+import { readWithRetry } from "./_lib/read-retry.js";
 import { LIMITS } from "./_lib/order-pricing.js";
+
+// Netlify keeps one copy of a successful answer for all visitors: fresh for 30 seconds, then served
+// for up to 30 more while it fetches a new one. Admin changes show in the shop within about a minute.
+// Only for this public list; checkout reads prices from the database itself. Errors are never kept.
+const CACHE_HEADERS = {
+  "Netlify-CDN-Cache-Control": "public, durable, max-age=30, stale-while-revalidate=30",
+  "Netlify-Vary": "query=brand",
+};
 
 function mapColour(c, outOfStock) {
   return { id: c.color_id, name: c.name, hex: c.hex, ...(outOfStock.has(c.color_id) ? { outOfStock: true } : {}) };
@@ -41,8 +50,8 @@ function mapProduct(row, { imagesByProduct, colorsByProduct, optionsByProduct, c
 }
 
 /** Optional reads for tables added by 20261118_admin_workspace.sql: empty until it's run. */
-async function optional(query) {
-  const { data, error } = await query;
+async function optional(makeQuery) {
+  const { data, error } = await readWithRetry(makeQuery);
   if (error) {
     if (isMissingSchema(error)) return [];
     throw new Error(error.message);
@@ -65,73 +74,76 @@ export const handler = async (event) => {
 
     const { brand = "" } = event.queryStringParameters || {};
 
-    let productsQuery = supabase
-      .from("products")
-      .select("*")
-      .eq("is_published", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false });
+    const productsQuery = () => {
+      const query = supabase
+        .from("products")
+        .select("*")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false });
+      return brand ? query.eq("brand", brand) : query;
+    };
 
-    if (brand) productsQuery = productsQuery.eq("brand", brand);
-
-    const { data: products, error: productsError } = await productsQuery;
+    // Reads that don't need each other's results run together, to keep the wait short.
+    const [{ data: products, error: productsError }, categories, library] = await Promise.all([
+      readWithRetry(productsQuery),
+      optional(() => supabase.from("product_categories").select("*")),
+      optional(() => supabase.from("color_library").select("*")),
+    ]);
     if (productsError) return json(500, { error: productsError.message });
 
     const productIds = (products || []).map((p) => p.id);
-    if (!productIds.length) return json(200, { products: [] });
+    if (!productIds.length) return json(200, { products: [] }, CACHE_HEADERS);
+    const bundleProductIds = products.filter((product) => product.is_bundle).map((product) => product.id);
 
-    const [{ data: images, error: imagesError }, { data: colors, error: colorsError }] = await Promise.all([
-      supabase
+    const [
+      { data: images, error: imagesError },
+      { data: colors, error: colorsError },
+      groups,
+      { data: bundleItems, error: bundleItemsError },
+    ] = await Promise.all([
+      readWithRetry(() => supabase
         .from("product_images")
         .select("*")
         .in("product_id", productIds)
         .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-      supabase
+        .order("created_at", { ascending: true })),
+      readWithRetry(() => supabase
         .from("product_colors")
         .select("*")
         .in("product_id", productIds)
         .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
+        .order("created_at", { ascending: true })),
+      optional(() => supabase
+        .from("product_option_groups")
+        .select("*, product_option_values(*)")
+        .in("product_id", productIds)
+        .order("sort_order", { ascending: true })
+        .order("sort_order", { ascending: true, referencedTable: "product_option_values" })),
+      bundleProductIds.length
+        ? readWithRetry(() => supabase
+          .from("product_bundle_items")
+          .select("bundle_product_id, qty, component_product:component_product_id (id, name, slug)")
+          .in("bundle_product_id", bundleProductIds)
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true }))
+        : { data: [], error: null },
     ]);
 
     if (imagesError) return json(500, { error: imagesError.message });
     if (colorsError) return json(500, { error: colorsError.message });
 
-    const [categories, groups, library] = await Promise.all([
-      optional(supabase.from("product_categories").select("*")),
-      optional(supabase.from("product_option_groups").select("*").in("product_id", productIds).order("sort_order", { ascending: true })),
-      optional(supabase.from("color_library").select("*")),
-    ]);
-    const groupIds = groups.map((g) => g.id);
-    const values = groupIds.length
-      ? await optional(supabase.from("product_option_values").select("*").in("group_id", groupIds).order("sort_order", { ascending: true }))
-      : [];
+    if (bundleItemsError) return json(500, { error: bundleItemsError.message });
 
-    const bundleProductIds = (products || []).filter((product) => product.is_bundle).map((product) => product.id);
-    let bundleItemsByProduct = {};
-    if (bundleProductIds.length > 0) {
-      const { data: bundleItems, error: bundleItemsError } = await supabase
-        .from("product_bundle_items")
-        .select("bundle_product_id, qty, component_product:component_product_id (id, name, slug)")
-        .in("bundle_product_id", bundleProductIds)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true });
-
-      if (bundleItemsError) return json(500, { error: bundleItemsError.message });
-
-      bundleItemsByProduct = (bundleItems || []).reduce((acc, row) => {
-        acc[row.bundle_product_id] ||= [];
-        if (row.component_product?.id) {
-          acc[row.bundle_product_id].push({
-            productId: row.component_product.id,
-            name: row.component_product.name,
-            slug: row.component_product.slug || undefined,
-            qty: Number(row.qty || 1),
-          });
-        }
-        return acc;
-      }, {});
+    const bundleItemsByProduct = {};
+    for (const row of bundleItems || []) {
+      if (!row.component_product?.id) continue;
+      (bundleItemsByProduct[row.bundle_product_id] ||= []).push({
+        productId: row.component_product.id,
+        name: row.component_product.name,
+        slug: row.component_product.slug || undefined,
+        qty: Number(row.qty || 1),
+      });
     }
 
     const imagesByProduct = {};
@@ -140,12 +152,10 @@ export const handler = async (event) => {
     const colorsByProduct = {};
     for (const color of colors || []) (colorsByProduct[color.product_id] ||= []).push(color);
 
-    const valuesByGroup = {};
-    for (const v of values) (valuesByGroup[v.group_id] ||= []).push(v);
     const optionsByProduct = {};
     for (const g of groups) {
       const isText = g.display_type === "text";
-      const groupValues = isText ? [] : valuesByGroup[g.id] || [];
+      const groupValues = isText ? [] : g.product_option_values || [];
       if (!isText && !groupValues.length) continue;
       (optionsByProduct[g.product_id] ||= []).push({
         id: g.id,
@@ -170,7 +180,7 @@ export const handler = async (event) => {
       products: (products || []).map((p) =>
         mapProduct({ ...p, bundle_items: bundleItemsByProduct[p.id] || [] }, { imagesByProduct, colorsByProduct, optionsByProduct, categoriesById, outOfStock })
       ),
-    });
+    }, CACHE_HEADERS);
   } catch (err) {
     console.error("products-catalog error:", err);
     return json(500, {
