@@ -170,6 +170,7 @@ export default function AdminInsights() {
     const count = (fn: (o: AdminOrder) => boolean) => list.filter(fn).length;
     return {
       pickup: count((o) => o.shipping?.method === "pickup"),
+      bosta: count((o) => o.shipping?.method === "bosta"),
       aramex: count((o) => o.shipping?.method === "aramex"),
       cod: count((o) => o.payment?.method === "cod"),
       instapay: count((o) => o.payment?.method === "instapay"),
@@ -225,7 +226,7 @@ export default function AdminInsights() {
           ) : (
             <>
               <div className="grid grid-cols-2 divide-x divide-y divide-border lg:grid-cols-4 lg:divide-y-0">
-                <Kpi label="Revenue" value={formatEGP(cur.revenue)} definition="Sum of order totals, website product orders, not cancelled. Excludes Aramex fees." change={canCompare ? pctChange(cur.revenue, prev.revenue) : null} compareLabel={compareLabel} />
+                <Kpi label="Revenue" value={formatEGP(cur.revenue)} definition="Sum of order totals, website product orders, not cancelled. Includes Bosta delivery charged at checkout, not fees confirmed later." change={canCompare ? pctChange(cur.revenue, prev.revenue) : null} compareLabel={compareLabel} />
                 <Kpi label="Orders" value={String(cur.count)} definition="Website product orders placed in the range, not cancelled." change={canCompare ? pctChange(cur.count, prev.count) : null} compareLabel={compareLabel} />
                 <Kpi label="Average order" value={cur.count ? formatEGP(cur.aov) : "—"} definition="Revenue ÷ orders." change={canCompare && prev.count ? pctChange(cur.aov, prev.aov) : null} compareLabel={compareLabel} />
                 <Kpi label="Items sold" value={String(cur.items)} definition="Sum of item quantities on those orders. A bundle counts as one." change={canCompare ? pctChange(cur.items, prev.items) : null} compareLabel={compareLabel} />
@@ -291,7 +292,8 @@ export default function AdminInsights() {
               <dl className="num grid grid-cols-2 divide-x divide-y divide-border text-sm">
                 {[
                   ["Pickup", mix.pickup],
-                  ["Aramex", mix.aramex],
+                  ["Bosta", mix.bosta],
+                  ...(mix.aramex ? [["Aramex", mix.aramex]] : []),
                   ["Cash on delivery", mix.cod],
                   ["InstaPay", mix.instapay],
                   ["Telda", mix.telda],

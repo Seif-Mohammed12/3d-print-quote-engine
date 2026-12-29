@@ -1,6 +1,6 @@
 // Product order emails, built only from data the server has already validated and priced.
 import { whatsappLink } from "../../shared/assistant.js";
-import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
+import { DELIVERY_PRICE_NOTE, courierName, deliveryCostNote, deliveryLabel, restDue, totalLabel } from "../../shared/delivery.js";
 import { NON_REFUNDABLE, depositMessage, paymentMethodInText, paymentMethodLabel } from "../../shared/order-deposit.js";
 
 export function escapeHtml(value) {
@@ -15,7 +15,7 @@ export function escapeHtml(value) {
 const e = escapeHtml;
 
 /** How to pay the deposit, for the customer's email. */
-function depositBlock({ payment, orderCode, payTo }) {
+function depositBlock({ payment, orderCode, payTo, shipping, totals }) {
   const { deposit, method } = payment;
   if (!deposit?.amount) return "";
   const label = paymentMethodInText(method);
@@ -28,7 +28,7 @@ function depositBlock({ payment, orderCode, payTo }) {
         <p style="margin: 0 0 6px;">2. Send us the payment screenshot on WhatsApp with your order number, <strong>${e(orderCode)}</strong>.</p>
         <p style="margin: 0 0 14px;">3. We check the payment, confirm your order and start printing.</p>
         <a href="${e(whatsappLink(message))}" style="display: inline-block; background: #111827; color: #ffffff; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600;">Open WhatsApp</a>
-        <p style="margin: 14px 0 0; color: #6b7280;">The other EGP${e(deposit.balance)}, plus any delivery cost, is due before we ship your order or when you pick it up. Orders without a deposit after 48 hours may be cancelled.</p>
+        <p style="margin: 14px 0 0; color: #6b7280;">${e(restDue({ balance: deposit.balance, method: shipping?.method, cost: totals?.shipping, money: (n) => `EGP${n}` }))} Orders without a deposit after 48 hours may be cancelled.</p>
       </div>`;
 }
 const LABEL = 'style="padding: 6px 0; color: #6b7280;"';
@@ -109,10 +109,11 @@ export function buildAdminOrderHtml({ orderCode, customer, shipping, payment, it
       <table ${TABLE}>${itemRows(items, { forAdmin: true })}</table>
       <h3 ${H3}>Shipping &amp; Payment</h3>
       <p style="margin: 0 0 14px; font-size: 14px;" dir="auto">
-        <strong>Shipping:</strong> ${e(shipping.method)}<br/>
+        <strong>Shipping:</strong> ${e(deliveryLabel(shipping.method) || shipping.method)}<br/>
         <strong>Address:</strong><br/>${address}<br/>
+        ${shipping.checkArea ? "<strong>Check the address:</strong> Bosta doesn't reach every place in this area.<br/>" : ""}
         ${payment.deposit ? `<strong>Deposit:</strong> EGP${e(payment.deposit.amount)} by ${e(paymentMethodInText(payment.method))}. Check it arrived before you confirm the order.<br/>
-        <strong>Rest:</strong> EGP${e(payment.deposit.balance)}, before shipping or at pickup` : `<strong>Payment:</strong> ${e(payment.method)}`}
+        <strong>Rest:</strong> EGP${e(payment.deposit.balance)}, ${shipping.method === "pickup" ? "at pickup" : deliveryCostNote(shipping.method, totals.shipping) ? "plus delivery, before shipping" : "with delivery, before shipping"}` : `<strong>Payment:</strong> ${e(payment.method)}`}
       </p>
       ${totalsBlock(totals, shipping.method)}`,
     680
@@ -120,7 +121,7 @@ export function buildAdminOrderHtml({ orderCode, customer, shipping, payment, it
 }
 
 export function buildCustomerOrderHtml({ orderCode, shipping, payment, items, totals, payTo }) {
-  const shippingLabel = shipping.method === "pickup" ? "Pickup from store" : "Shipping by Aramex (cost to be confirmed)";
+  const shippingLabel = shipping.method === "pickup" ? "Pickup from store" : `Delivery by ${courierName(shipping.method)}${deliveryCostNote(shipping.method, totals.shipping) ? " (cost to be confirmed)" : ""}`;
 
   return shell(
     "Order Received",
@@ -129,12 +130,13 @@ export function buildCustomerOrderHtml({ orderCode, shipping, payment, items, to
       <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
         <p style="margin: 0; font-size: 14px;"><strong>Order ID:</strong> ${e(orderCode)}</p>
       </div>
-      ${depositBlock({ payment, orderCode, payTo })}
+      ${depositBlock({ payment, orderCode, payTo, shipping, totals })}
       <h3 ${H3}>Your Selection</h3>
       <table ${TABLE}>${itemRows(items, { forAdmin: false })}</table>
       <h3 ${H3}>Shipping &amp; Payment</h3>
       <p style="margin: 0 0 14px; font-size: 14px;">
         <strong>Shipping:</strong> ${e(shippingLabel)}<br/>
+        ${shipping.method === "bosta" ? `${e(DELIVERY_PRICE_NOTE)}<br/>` : ""}
         <strong>Payment:</strong> ${e(paymentMethodLabel(payment.method))}
       </p>
       ${totalsBlock(totals, shipping.method)}

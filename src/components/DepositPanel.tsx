@@ -1,10 +1,13 @@
 import { toast } from "sonner";
 import { formatEGP } from "@/lib/catalog-format";
+import { restDue } from "../../shared/delivery.js";
 import { whatsappLink } from "../../shared/assistant.js";
 import { NON_REFUNDABLE, PAYMENT_CHOICES, depositMessage, paymentMethodInText, type OrderDeposit } from "../../shared/order-deposit.js";
 
+type Delivery = { method?: string | null; cost?: number | null };
+
 /** Before ordering: what is due now and what is due later. */
-export function DepositNotice({ deposit }: { deposit: OrderDeposit }) {
+export function DepositNotice({ deposit, delivery }: { deposit: OrderDeposit; delivery: Delivery }) {
   return (
     <div className="space-y-2 border border-foreground p-4 text-sm">
       <p className="font-semibold text-foreground">
@@ -12,17 +15,17 @@ export function DepositNotice({ deposit }: { deposit: OrderDeposit }) {
       </p>
       <p className="text-base font-bold text-ink">The deposit is {NON_REFUNDABLE}.</p>
       <p className="text-muted-foreground">
-        You pay it by {PAYMENT_CHOICES} after placing the order. We confirm and print your order once it arrives. The other{" "}
-        {formatEGP(deposit.balance)}, plus any delivery cost, is due before we ship your order or when you pick it up. No cash.
+        You pay it by {PAYMENT_CHOICES} after placing the order. We confirm and print your order once it arrives.{" "}
+        {restDue({ balance: deposit.balance, method: delivery.method, cost: delivery.cost, money: formatEGP })} No cash.
       </p>
     </div>
   );
 }
 
-type DepositStepsProps = { deposit: OrderDeposit; orderCode: string; method: string; payTo?: string | null };
+type DepositStepsProps = { deposit: OrderDeposit; delivery: Delivery; orderCode: string; method: string; payTo?: string | null };
 
 /** After ordering: how to pay the deposit and send the screenshot. */
-export function DepositSteps({ deposit, orderCode, method, payTo }: DepositStepsProps) {
+export function DepositSteps({ deposit, delivery, orderCode, method, payTo }: DepositStepsProps) {
   const label = paymentMethodInText(method);
   const copy = async () => {
     try {
@@ -67,8 +70,7 @@ export function DepositSteps({ deposit, orderCode, method, payTo }: DepositSteps
         {payTo ? "Send on WhatsApp" : "Ask on WhatsApp"}
       </a>
       <p className="text-sm text-muted-foreground">
-        The other {formatEGP(deposit.balance)}, plus any delivery cost, is due before we ship your order or when you pick it up. Orders
-        without a deposit after 48 hours may be cancelled.
+        {restDue({ balance: deposit.balance, method: delivery.method, cost: delivery.cost, money: formatEGP })} Orders without a deposit after 48 hours may be cancelled.
       </p>
     </div>
   );

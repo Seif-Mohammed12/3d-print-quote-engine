@@ -6,7 +6,7 @@ import { FileText } from "lucide-react";
 import ReceiptPdfDialog from "@/components/ReceiptPdfDialog";
 import { DepositSteps } from "@/components/DepositPanel";
 import { NON_REFUNDABLE, depositFor, paymentMethodLabel } from "../../shared/order-deposit.js";
-import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
+import { DELIVERY_PRICE_NOTE, courierName, deliveryCostNote, deliveryLabel, totalLabel } from "../../shared/delivery.js";
 import { sessionStore } from "@/lib/storage";
 
 export default function ProductOrderConfirmation() {
@@ -33,7 +33,7 @@ export default function ProductOrderConfirmation() {
   useEffect(() => {
     if (!order) return;
 
-    const deposit = order.deposit || depositFor(order.totals?.total);
+    const deposit = order.deposit || depositFor(order.totals?.subtotal, order.totals?.shipping);
     const items = Array.isArray(order.items) ? order.items : order.product ? [order.product] : [];
     // jspdf is loaded on demand so it stays out of the storefront bundle.
     let cancelled = false;
@@ -60,9 +60,9 @@ export default function ProductOrderConfirmation() {
           {
             title: "Delivery & payment",
             rows: [
-              { label: "Shipping", value: order.shipping?.method === "pickup" ? "Pickup" : "Aramex" },
+              { label: "Shipping", value: deliveryLabel(order.shipping?.method) || "-" },
               { label: `Deposit (${NON_REFUNDABLE})`, value: `${deposit.amount} EGP, ${paymentMethodLabel(order.payment?.method)}` },
-              { label: "Rest", value: `${deposit.balance} EGP, before shipping or at pickup` },
+              { label: "Rest", value: `${deposit.balance} EGP, ${order.shipping?.method === "pickup" ? "at pickup" : deliveryCostNote(order.shipping?.method, order.totals?.shipping) ? "plus delivery, before shipping" : "with delivery, before shipping"}` },
               {
                 label: "Address",
                 value: order.shipping?.address
@@ -103,7 +103,7 @@ export default function ProductOrderConfirmation() {
 
   if (!order) return null;
 
-  const deposit = order.deposit || depositFor(order.totals?.total);
+  const deposit = order.deposit || depositFor(order.totals?.subtotal, order.totals?.shipping);
   const receiptFileName = `${order.orderCode || "product-order"}-receipt.pdf`;
 
   return (
@@ -115,7 +115,7 @@ export default function ProductOrderConfirmation() {
             subtitle="Pay the deposit to confirm it. We print confirmed orders only."
           />
 
-          <DepositSteps deposit={deposit} orderCode={order.orderCode || order.orderId || ""} method={order.payment?.method || "instapay"} payTo={order.payTo} />
+          <DepositSteps deposit={deposit} delivery={{ method: order.shipping?.method, cost: order.totals?.shipping }} orderCode={order.orderCode || order.orderId || ""} method={order.payment?.method || "instapay"} payTo={order.payTo} />
 
           <div className="panel p-6 space-y-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -165,8 +165,13 @@ export default function ProductOrderConfirmation() {
               )}
               <div>
                 <span className="text-foreground font-medium">Shipping:</span>{" "}
-                {order.shipping?.method === "pickup" ? "Pickup" : "Aramex"}
-                {order.shipping?.method === "aramex" && deliveryCostNote("aramex", order.totals?.shipping) ? " (cost not included yet)" : ""}
+                {deliveryLabel(order.shipping?.method)}
+                {courierName(order.shipping?.method)
+                  ? deliveryCostNote(order.shipping?.method, order.totals?.shipping)
+                    ? " (cost not included yet)"
+                    : `, ${order.totals?.shipping} EGP`
+                  : ""}
+                {order.shipping?.method === "bosta" ? <p className="mt-1">{DELIVERY_PRICE_NOTE}</p> : null}
               </div>
               <div>
                 <span className="text-foreground font-medium">Payment:</span>{" "}

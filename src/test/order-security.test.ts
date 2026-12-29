@@ -80,7 +80,8 @@ describe("order input validation", () => {
 
   it("only accepts the supported shipping and payment methods", () => {
     expect(validateShipping({ method: "pickup" }).value).toMatchObject({ method: "pickup", cost: 0 });
-    expect(validateShipping({ method: "aramex" }).error).toBeTruthy();
+    expect(validateShipping({ method: "bosta" }).error).toBeTruthy();
+    expect(validateShipping({ method: "aramex", address: { line1: "1 St", city: "New Cairo", governorate: "Cairo" } }).error).toContain("refresh");
     expect(validateShipping({ method: "drone", cost: -500 }).error).toBeTruthy();
     for (const method of ["instapay", "telda", "wallet"]) expect(validatePayment({ method }).value).toEqual({ method });
     expect(validatePayment({ method: "cod" }).error).toBeTruthy();

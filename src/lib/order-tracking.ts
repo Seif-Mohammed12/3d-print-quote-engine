@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/lib/orders-api";
+import { restDue } from "../../shared/delivery.js";
 import { NON_REFUNDABLE, paymentMethodInText } from "../../shared/order-deposit.js";
 
 export type TrackedOrder = {
@@ -8,7 +9,7 @@ export type TrackedOrder = {
   placedAt: string;
   reached: Partial<Record<OrderStatus, string>>;
   items: Array<{ name: string; qty: number; primaryColor: string | null; secondaryColor: string | null }>;
-  delivery: "pickup" | "aramex" | null;
+  delivery: "pickup" | "bosta" | "aramex" | null;
   paymentMethod: string | null;
   total: number | null;
   shipping: number | null;
@@ -51,9 +52,7 @@ export function nextStep(order: TrackedOrder): string {
   const { deposit, delivery } = order;
   const pickup = delivery === "pickup";
   const rest = deposit?.balance
-    ? pickup
-      ? ` The other ${deposit.balance} EGP is due at pickup.`
-      : ` The other ${deposit.balance} EGP, plus delivery, is due before we ship.`
+    ? ` ${restDue({ balance: deposit.balance, method: delivery, cost: order.shipping })}`
     : "";
   switch (order.status) {
     case "pending":

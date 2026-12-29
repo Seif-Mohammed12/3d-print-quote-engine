@@ -175,8 +175,8 @@ export default function AdminToday() {
               <Stat label={`${monthName} so far`} value={isPending ? "–" : formatEGP(thisMonth.total)} hint={isPending ? null : `${thisMonth.count} orders`} />
             </div>
             <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-              Order totals of website product orders placed in the period, excluding cancelled ones. Aramex fees are
-              confirmed after ordering and aren't included. Offline sales are in Insights.
+              Order totals of website product orders placed in the period, excluding cancelled ones. They include
+              Bosta delivery charged at checkout, but not delivery fees confirmed later. Offline sales are in Insights.
             </p>
           </Panel>
 

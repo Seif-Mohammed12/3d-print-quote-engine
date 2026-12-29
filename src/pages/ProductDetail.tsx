@@ -29,6 +29,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { sizeForCustomers } from "../../shared/product-sizes.js";
 import { sessionStore } from "@/lib/storage";
+import { DELIVERY_PRICE_RANGE } from "../../shared/delivery.js";
 
 export default function ProductDetail() {
   const navigate = useNavigate();
@@ -399,7 +400,7 @@ export default function ProductDetail() {
               </div>
               <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
                 <dt className="text-muted-foreground">Delivery</dt>
-                <dd>Aramex, cost confirmed after you order, or free pickup in New Cairo</dd>
+                <dd>Bosta, {DELIVERY_PRICE_RANGE} for most areas, or free pickup in New Cairo</dd>
               </div>
               <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
                 <dt className="text-muted-foreground">Questions</dt>

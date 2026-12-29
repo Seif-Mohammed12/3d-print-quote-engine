@@ -26,12 +26,12 @@ export function paymentMethodInText(method) {
   return method === "wallet" ? "mobile wallet" : paymentMethodLabel(method);
 }
 
-/** The deposit in whole pounds, and what is left to pay. */
-export function depositFor(total) {
-  const full = Number(total);
+/** The deposit on the products in whole pounds, and what is left to pay, which includes delivery. */
+export function depositFor(products, delivery = 0) {
+  const full = Number(products);
   if (!Number.isFinite(full) || full <= 0) return { percent: DEPOSIT_PERCENT, amount: 0, balance: 0 };
   const amount = Math.min(full, Math.ceil((full * DEPOSIT_PERCENT) / 100));
-  return { percent: DEPOSIT_PERCENT, amount, balance: Math.round((full - amount) * 100) / 100 };
+  return { percent: DEPOSIT_PERCENT, amount, balance: Math.round((full - amount + (Number(delivery) || 0)) * 100) / 100 };
 }
 
 /** The WhatsApp message the customer sends with their screenshot, or to get the payment details. */

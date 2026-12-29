@@ -115,7 +115,11 @@ async function buildProductOrder(supabase, body) {
 
   const ids = [...new Set(requested.value.map((i) => i.productId))];
   const { productsById, bundleItemsByProduct, optionsByProduct, coloursByProduct } = await loadCatalogue(supabase, ids);
-  const priced = priceProductOrder(requested.value, productsById, bundleItemsByProduct, { optionsByProduct, coloursByProduct });
+  const priced = priceProductOrder(requested.value, productsById, bundleItemsByProduct, {
+    optionsByProduct,
+    coloursByProduct,
+    shippingCost: shipping.value.cost,
+  });
   if (priced.error) return { status: 409, error: priced.error };
 
   const { items, totals } = priced.value;
@@ -130,7 +134,7 @@ async function buildProductOrder(supabase, body) {
   return {
     value: {
       shipping: shipping.value,
-      payment: { ...payment.value, deposit: depositFor(totals.total) },
+      payment: { ...payment.value, deposit: depositFor(totals.subtotal, totals.shipping) },
       totals,
       items,
       metadata: {

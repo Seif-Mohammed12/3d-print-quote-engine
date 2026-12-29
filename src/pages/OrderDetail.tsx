@@ -164,7 +164,7 @@ export default function OrderDetail() {
                       <MetadataRow label={`${payment.deposit.percent}% deposit, ${NON_REFUNDABLE}`} value={`${payment.deposit.amount} EGP`} />
                     ) : null}
                     <MetadataRow label="Payment method" value={paymentMethodLabel(payment?.method)} />
-                    <MetadataRow label="Shipping method" value={shipping?.method} />
+                    <MetadataRow label="Shipping method" value={shipping?.method === "bosta" ? "Delivery" : shipping?.method} />
                     <MetadataRow label="Shipping provider" value={shipping?.provider} />
                   </div>
                 </div>

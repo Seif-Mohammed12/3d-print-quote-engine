@@ -1,6 +1,7 @@
 import { paymentMethodLabel, type OrderDeposit } from "../../../shared/order-deposit.js";
 import type { OrderStatus } from "@/lib/orders-api";
 import { adminFetch, adminPost } from "@/lib/admin/api";
+import { deliveryLabel } from "../../../shared/delivery.js";
 
 export type SelectedOptionSnapshot = {
   groupId: string;
@@ -30,9 +31,11 @@ export type AdminOrderItem = {
 };
 
 export type ShippingInfo = {
-  method?: "pickup" | "aramex" | string;
+  method?: "pickup" | "bosta" | "aramex" | string;
   provider?: string;
   cost?: number;
+  /** Bosta skips some places in the customer's area. */
+  checkArea?: boolean;
   address?: { line1?: string; line2?: string; city?: string; governorate?: string } | null;
 } | null;
 
@@ -151,9 +154,7 @@ export function formatDueDate(date: string) {
 
 export function shippingLabel(order: Pick<AdminOrder, "shipping">) {
   const method = order.shipping?.method;
-  if (method === "pickup") return "Pickup";
-  if (method === "aramex") return "Aramex";
-  return method ? String(method) : "—";
+  return deliveryLabel(method) || (method ? String(method) : "—");
 }
 
 export function paymentLabel(order: Pick<AdminOrder, "payment">) {

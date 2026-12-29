@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import Layout from "@/components/Layout";
 import { TRACK_STAGES, nextStep, stageLabel, trackOrder, type TrackedOrder } from "@/lib/order-tracking";
 import { whatsappLink } from "../../shared/assistant.js";
-import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
+import { courierName, deliveryCostNote, totalLabel } from "../../shared/delivery.js";
 
 const fieldClass =
   "w-full min-h-12 border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none";
@@ -78,7 +78,7 @@ function Result({ order }: { order: TrackedOrder }) {
         ))}
         {order.delivery ? (
           <div className="flex justify-between gap-4 py-3">
-            <dt>{order.delivery === "pickup" ? "Pickup" : "Aramex delivery"}</dt>
+            <dt>{order.delivery === "pickup" ? "Pickup" : `${courierName(order.delivery)} delivery`}</dt>
             <dd>{deliveryCostNote(order.delivery, order.shipping) || `${order.shipping} EGP`}</dd>
           </div>
         ) : null}

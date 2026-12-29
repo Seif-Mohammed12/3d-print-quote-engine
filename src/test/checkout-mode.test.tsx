@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CartProvider } from "@/lib/cart-context";
 import ProductCheckout from "@/pages/ProductCheckout";
+import { DELIVERY_PRICE_NOTE } from "../../shared/delivery.js";
 
 const mocks = vi.hoisted(() => ({ createOrder: vi.fn() }));
 
@@ -103,14 +104,36 @@ describe("what checkout is buying", () => {
     expect(screen.getByTestId("from").textContent).toBe("/product-checkout?mode=buy-now");
   });
 
-  it("says delivery isn't included instead of 0 EGP", async () => {
+  it("adds Bosta's price for the governorate and orders to a listed area", async () => {
     open("/product-checkout");
     await asGuest();
-    fireEvent.click(await screen.findByRole("button", { name: "Aramex" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Bosta delivery" }));
+    expect(screen.getAllByText("Choose your governorate").length).toBeGreaterThan(1);
+    expect(screen.getByLabelText("Area *")).toBeDisabled();
+    expect(screen.getByText(DELIVERY_PRICE_NOTE)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Governorate *"), { target: { value: "Aswan" } });
+    expect(screen.getByText("1570 EGP")).toBeInTheDocument();
+    // Another governorate clears the area and changes the price.
+    fireEvent.change(screen.getByLabelText("Governorate *"), { target: { value: "Cairo" } });
+    fireEvent.change(screen.getByLabelText("Area *"), { target: { value: "New Cairo" } });
+    fireEvent.change(screen.getByLabelText("Address line 1 *"), { target: { value: "1 Test St" } });
+    expect(screen.getByText("1520 EGP")).toBeInTheDocument();
+    expect(screen.getByText("700 EGP", { selector: "span" })).toBeInTheDocument();
+    const order = await placeOrder();
+    expect(order.shipping).toEqual({ method: "bosta", provider: "Bosta", cost: 120, address: { line1: "1 Test St", line2: "", city: "New Cairo", governorate: "Cairo" } });
+    expect(order.totals).toMatchObject({ subtotal: 1400, shipping: 120, total: 1520 });
+  });
+
+  it("says when the delivery cost isn't known instead of 0 EGP", async () => {
+    open("/product-checkout");
+    await asGuest();
+    fireEvent.click(await screen.findByRole("button", { name: "Bosta delivery" }));
+    fireEvent.change(screen.getByLabelText("Governorate *"), { target: { value: "South Sinai" } });
     expect(screen.getByText("Not included yet")).toBeInTheDocument();
     expect(screen.getByText("Total before delivery")).toBeInTheDocument();
     expect(screen.queryByText("0 EGP")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pickup" }));
-    expect(screen.getByText("Free (pickup)")).toBeInTheDocument();
+    expect(screen.getAllByText("Free (pickup)").length).toBeGreaterThan(0);
+    expect(screen.queryByText(DELIVERY_PRICE_NOTE)).toBeNull();
   });
 });

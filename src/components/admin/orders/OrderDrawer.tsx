@@ -33,6 +33,7 @@ import { WORKSPACE_MIGRATION } from "@/lib/admin/setup";
 import { deleteAdminOrder } from "@/lib/orders-api";
 import { formatEGP } from "@/lib/catalog-format";
 import type { OrderStatus } from "@/lib/orders-api";
+import { courierName, deliveryCostNote } from "../../../../shared/delivery.js";
 
 type ProductionForm = {
   due_date: string;
@@ -127,6 +128,7 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string | nu
   }
 
   const address = order?.shipping?.address;
+  const deliveryUnpriced = Boolean(courierName(order?.shipping?.method) && deliveryCostNote(order?.shipping?.method, order?.totals?.shipping));
   const wa = whatsappHref(order?.customer_phone ?? null);
 
   return (
@@ -193,12 +195,13 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string | nu
                 <Section title="Delivery and payment">
                   <dl className="grid grid-cols-[110px_1fr] gap-y-1.5 text-sm">
                     <dt className="text-muted-foreground">Delivery</dt>
-                    <dd>{shippingLabel(order)}{order.shipping?.method === "aramex" ? " (fee confirmed after ordering)" : ""}</dd>
+                    <dd>{shippingLabel(order)}{courierName(order.shipping?.method) ? (deliveryUnpriced ? " (fee not in the total)" : ` (${formatEGP(Number(order.totals?.shipping))}, paid with the rest)`) : ""}</dd>
                     {address ? (
                       <>
                         <dt className="text-muted-foreground">Address</dt>
                         <dd dir="auto" className="whitespace-pre-line">
                           {[address.line1, address.line2, [address.city, address.governorate].filter(Boolean).join(", ")].filter(Boolean).join("\n")}
+                          {order.shipping?.checkArea ? <span className="mt-1 block text-ink">Bosta doesn't reach every place in this area. Check the address before you confirm.</span> : null}
                         </dd>
                       </>
                     ) : null}
@@ -214,7 +217,7 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string | nu
                       </>
                     ) : null}
                     <dt className="text-muted-foreground">{order.payment?.deposit ? "Rest" : "Payment"}</dt>
-                    <dd>{order.payment?.deposit ? `${formatEGP(order.payment.deposit.balance)}, before shipping or at pickup` : paymentLabel(order)}</dd>
+                    <dd>{order.payment?.deposit ? `${formatEGP(order.payment.deposit.balance)}, ${order.shipping?.method === "pickup" ? "at pickup" : deliveryUnpriced ? "plus delivery, before shipping" : "with delivery, before shipping"}` : paymentLabel(order)}</dd>
                   </dl>
                 </Section>
 
@@ -250,7 +253,7 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string | nu
                   <dl className="num mt-2 grid grid-cols-[1fr_auto] gap-y-1 border-t border-border pt-2 text-sm">
                     {order.totals?.subtotal != null ? (<><dt className="text-muted-foreground">Subtotal</dt><dd className="text-right">{formatEGP(Number(order.totals.subtotal))}</dd></>) : null}
                     <dt className="text-muted-foreground">Delivery</dt>
-                    <dd className="text-right">{order.shipping?.method === "aramex" ? "Confirmed separately" : formatEGP(Number(order.totals?.shipping || 0))}</dd>
+                    <dd className="text-right">{deliveryUnpriced ? "Confirmed separately" : formatEGP(Number(order.totals?.shipping || 0))}</dd>
                     <dt className="font-semibold">Total</dt>
                     <dd className="text-right font-semibold">{formatEGP(orderTotal(order))}</dd>
                   </dl>
