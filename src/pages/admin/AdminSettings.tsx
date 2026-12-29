@@ -5,14 +5,14 @@ import AdminShell from "@/components/admin/AdminShell";
 import { ErrorState, Panel, SkeletonRows } from "@/components/admin/ui";
 import { adminFetch } from "@/lib/admin/api";
 import { ROLE_DESCRIPTIONS, useAdminPermissions, type AdminRole } from "@/lib/admin/roles";
-import { WORKSPACE_MIGRATION } from "@/lib/admin/setup";
+import { SHIPMENTS_MIGRATION, WORKSPACE_MIGRATION } from "@/lib/admin/setup";
 import { isShopifyCatalogEnabled } from "@/lib/shopify-storefront";
 import { cn } from "@/lib/utils";
 
 type SetupStatus = {
   role: AdminRole;
-  schema: { categories: boolean; options: boolean; colourFlags: boolean; orderProduction: boolean };
-  switches: { legacyQuoteFlow: boolean; orderEmails: boolean; serviceRoleKey: boolean };
+  schema: { categories: boolean; options: boolean; colourFlags: boolean; orderProduction: boolean; shipments: boolean };
+  switches: { legacyQuoteFlow: boolean; orderEmails: boolean; bostaKey: boolean; serviceRoleKey: boolean };
 };
 
 function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
@@ -76,13 +76,16 @@ export default function AdminSettings() {
                 <Row ok={data.schema.options} label="Product options" detail="Option groups (size, pattern, finish…), priced at checkout on the server, and photos linked to options." />
                 <Row ok={data.schema.colourFlags} label="Colour stock and archive" detail="Mark a library colour out of stock everywhere, or archive it from the picker." />
                 <Row ok={data.schema.orderProduction} label="Order production fields" detail="Due date, print time, filament, colour and printer on each order; overdue flags." />
+                <Row ok={data.schema.shipments} label="Bosta booking" detail="Book an order with Bosta once, and keep its tracking number." />
               </ul>
-              {Object.values(data.schema).some((v) => !v) ? (
-                <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-                  Run <code className="text-foreground">{WORKSPACE_MIGRATION}</code> once in the Supabase SQL editor, then reload. It's safe to run
-                  again.
+              {[
+                { file: WORKSPACE_MIGRATION, missing: ["categories", "options", "colourFlags", "orderProduction"].some((k) => !data.schema[k as keyof SetupStatus["schema"]]) },
+                { file: SHIPMENTS_MIGRATION, missing: !data.schema.shipments },
+              ].filter((m) => m.missing).map((m) => (
+                <p key={m.file} className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                  Run <code className="text-foreground">{m.file}</code> once in the Supabase SQL editor, then reload. It's safe to run again.
                 </p>
-              ) : null}
+              ))}
             </>
           ) : null}
         </Panel>
@@ -99,6 +102,7 @@ export default function AdminSettings() {
                     : "RESEND_API_KEY or RESEND_FROM_EMAIL is missing where this server runs, so orders are saved but no emails go out."
                 }
               />
+              <Row ok={data.switches.bostaKey} label="Bosta key" detail="BOSTA_API_KEY in Netlify, with Read/Write access. Without it, book deliveries in Bosta's dashboard." />
               <Row ok={data.switches.serviceRoleKey} label="Server database key" detail="Functions use the Supabase service key. Without it, admin reads fall back to your own permissions." />
               <li className="flex items-start gap-3 px-4 py-3">
                 <span className="mt-0.5 w-5" aria-hidden="true" />

@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ErrorState, SetupNotice, StatusBadge } from "@/components/admin/ui";
+import BostaShipment from "@/components/admin/orders/BostaShipment";
 import { useAdminPermissions } from "@/lib/admin/roles";
 import { useAdminOrders, useOrderMutations, ADMIN_ORDERS_KEY } from "@/lib/admin/use-orders";
 import {
@@ -220,6 +221,12 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string | nu
                     <dd>{order.payment?.deposit ? `${formatEGP(order.payment.deposit.balance)}, ${order.shipping?.method === "pickup" ? "at pickup" : deliveryUnpriced ? "plus delivery, before shipping" : "with delivery, before shipping"}` : paymentLabel(order)}</dd>
                   </dl>
                 </Section>
+
+                {order.order_type === "product" && order.shipping?.method === "bosta" ? (
+                  <Section title="Bosta booking">
+                    <BostaShipment key={order.id} order={order} canWrite={canWrite} />
+                  </Section>
+                ) : null}
 
                 <Section title="Items">
                   <ul className="divide-y divide-border">

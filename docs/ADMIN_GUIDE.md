@@ -138,12 +138,30 @@ Slides in from the right. The URL includes the order, so a link opens straight t
 | **Status** | Status badge, overdue warning, **Change to** dropdown (managers and admins) |
 | **Customer** | Name; **email** (opens your mail app), **phone** (dials), **WhatsApp** (opens a chat, shown when the phone has at least 10 digits); the customer's own notes; "Signed-in customer" or "Guest checkout" |
 | **Delivery and payment** | Pickup or Bosta with its fee (older orders say Aramex, with no fee), the address and a warning when Bosta doesn't reach all of the area, and the payment method (cash on delivery or InstaPay) |
+| **Bosta booking** | Bosta orders only. See "Booking with Bosta" below |
 | **Items** | Each line: quantity × name, "Bundle" tag, colour (and accent), each chosen option with its price change, bundle contents, unit price, line subtotal. Then subtotal, delivery and total |
 | **Production and notes** | Due date · Print time (hours and minutes) · Material (PLA/PETG) · Filament used (g) · Filament colour · Printer · **Internal notes** (customers never see these). Has **Save** and **Discard** buttons |
 | **Status history** | Each status change with its time, recorded by the database. It does **not** record who made the change |
 | **Delete order…** | Admins only. Confirmation: "removed for good, including from the customer's account… set it to Cancelled instead" |
 
 **If someone else changed the order while you had it open,** saving is refused rather than overwriting their change. The drawer reloads the latest version and tells you; check it and save again. (Under the hood, every update sends the `updated_at` it was based on, and the server answers `409 CONFLICT` if it no longer matches.)
+
+#### Booking with Bosta
+
+Once an order is Confirmed or Processing, press **Book with Bosta…**:
+
+1. Choose the exact **district**. The list opens on the customer's area; tick **Show all of …** if theirs is in another one.
+2. Check the address and mobile number. Changes go to Bosta only, not to the order.
+3. Choose the size of the **packed parcel**. Anything bigger than a 50 x 45 cm bag has to be booked in Bosta's dashboard.
+4. Tick that the customer **has paid in full**. The site doesn't record the final payment, and the booking tells Bosta to collect nothing.
+
+The tracking number is then saved on the order, with **A4 label** and **A6 label** buttons. Booking doesn't change the order's status: set it to Shipped yourself. Request the courier's pickup in Bosta's dashboard.
+
+- **An order can only be booked once.** A second press, even from another computer, is refused.
+- **"Bosta didn't answer"** means the booking may or may not exist. Press **Check with Bosta** to find out.
+- **To cancel a booking,** cancel it in Bosta's dashboard, then open **Need to book it again?** and remove it here. Cancelling the order doesn't cancel the booking.
+
+It needs `supabase/migrations/20270101_order_shipments.sql` run once, and the key in Netlify as `BOSTA_API_KEY` ("Read/Write" access; it doesn't need Full Access).
 
 Until the workspace migration is run, only **Internal notes** shows in the production section, with a notice explaining why.
 
@@ -359,6 +377,7 @@ Run it once in the Supabase SQL editor, then reload the admin. Until then, every
 | Area | Functions |
 |---|---|
 | Orders | `admin-orders-list`, `admin-orders-get` (with history), `admin-orders-update` (`{orderId, patch, expectedUpdatedAt}` → 409 `CONFLICT` if changed), `admin-orders-bulk-update`, `admin-orders-delete` (admin only: `?id=` for one, a `{ ids }` body for up to 200, `?all=true` for every order) |
+| Bosta booking | `admin-order-shipment` (`GET` for viewers; `POST` with `book`, `check`, `clear` or `label` for managers and admins) |
 | Products | `admin-products-list`, `admin-products-upsert`, `admin-products-patch` (inline edits), `admin-products-bulk`, `admin-products-duplicate`, `admin-products-delete`, `admin-products-reorder` |
 | Photos | `admin-product-images-upload`, `-reorder`, `-delete`, `-set-color`, `-set-option` |
 | Product colours | `admin-product-colors-upsert` (with "save to library"), `-reorder`, `-delete` |
