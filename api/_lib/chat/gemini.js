@@ -30,10 +30,19 @@ function toProviderError(err) {
  * @throws ProviderError
  */
 export async function generateReply(messages, { instructions, schema, apiKey, model }) {
-  let interaction;
+  let GoogleGenAI;
   try {
     // Loaded here so the "is chat on?" check stays quick.
-    const { GoogleGenAI } = await import("@google/genai");
+    ({ GoogleGenAI } = await import("@google/genai"));
+  } catch {
+    // A packaging problem, not a network one: trying again would not help.
+    throw new ProviderError("sdk_load");
+  }
+  // A key pasted with a line break or a hidden character fails before any request is made.
+  if (!/^[\x21-\x7E]+$/.test(apiKey)) throw new ProviderError("key_format");
+
+  let interaction;
+  try {
     const client = new GoogleGenAI({ apiKey });
     interaction = await client.interactions.create(
       {
