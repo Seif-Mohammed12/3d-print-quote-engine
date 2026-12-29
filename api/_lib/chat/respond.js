@@ -1,0 +1,91 @@
+import { cardsForSlugs } from "./catalogue.js";
+import { RETRY_DELAY_MS } from "./config.js";
+import { generateReply as geminiReply, ProviderError } from "./gemini.js";
+import { maskPersonalData } from "./mask.js";
+import { buildSystemPrompt } from "./system-prompt.js";
+
+const MAX_REPLY_CHARS = 1200;
+const MAX_HANDOFF_CHARS = 300;
+
+export function replySchema(slugs) {
+  return {
+    type: "object",
+    properties: {
+      reply: { type: "string", description: "The text the customer reads. Plain text, usually 1 to 3 sentences." },
+      productSlugs: {
+        type: "array",
+        maxItems: 3,
+        items: slugs.length ? { type: "string", enum: slugs } : { type: "string" },
+        description: "Slugs from the catalogue, or an empty list.",
+      },
+      handoff: {
+        type: ["string", "null"],
+        description: "The customer's message to the studio on WhatsApp, or null.",
+      },
+    },
+    required: ["reply", "productSlugs", "handoff"],
+    additionalProperties: false,
+  };
+}
+
+function checkOutput(output) {
+  const reply = typeof output?.reply === "string" ? output.reply.replace(/\*\*/g, "").trim() : "";
+  const handoffOk = output?.handoff == null || typeof output.handoff === "string";
+  if (!reply || !Array.isArray(output.productSlugs) || !handoffOk) {
+    throw new ProviderError("invalid_output", { retryable: true });
+  }
+  return { reply: reply.slice(0, MAX_REPLY_CHARS), productSlugs: output.productSlugs, handoff: output.handoff };
+}
+
+/** The WhatsApp text: a greeting in the language of the summary, then the summary. */
+export function whatsappMessage(handoff) {
+  const summary = String(handoff || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_HANDOFF_CHARS);
+  if (!summary) return null;
+  return /[\u0600-\u06FF]/.test(summary) ? `أهلاً، ${summary}` : `Hi, ${summary}`;
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Masks, asks the AI (retrying once at most), and turns its answer into what the widget shows. */
+export async function respond(
+  { message, history },
+  { entries, apiKey, model, generateReply = geminiReply, retryDelayMs = RETRY_DELAY_MS }
+) {
+  const messages = [...history, { role: "user", content: message }].map(({ role, content }) => ({
+    role,
+    content: maskPersonalData(content),
+  }));
+  const context = {
+    instructions: buildSystemPrompt(entries.map((e) => e.forPrompt)),
+    schema: replySchema(entries.map((e) => e.card.slug)),
+    apiKey,
+    model,
+  };
+
+  const usage = { inputTokens: 0, outputTokens: 0 };
+  const attempt = async () => {
+    const result = await generateReply(messages, context);
+    usage.inputTokens += result.usage?.inputTokens || 0;
+    usage.outputTokens += result.usage?.outputTokens || 0;
+    return checkOutput(result.output);
+  };
+
+  let answer;
+  try {
+    answer = await attempt();
+  } catch (err) {
+    if (!err?.retryable) throw err;
+    await wait(retryDelayMs);
+    answer = await attempt();
+  }
+
+  return {
+    reply: answer.reply,
+    products: cardsForSlugs(answer.productSlugs, entries),
+    handoff: whatsappMessage(answer.handoff),
+    usage,
+  };
+}
