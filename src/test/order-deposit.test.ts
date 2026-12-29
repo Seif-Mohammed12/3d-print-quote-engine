@@ -102,7 +102,8 @@ describe("placing an order", () => {
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
-  it("points to WhatsApp when a method's details aren't set", async () => {
+  it.each(["", "ADD_ME", " add_me "])("points to WhatsApp when a method's details aren't filled in (%j)", async (value) => {
+    vi.stubEnv("WALLET_NUMBER", value);
     const calls = stubServices();
     const res = await placeOrder({ payment: { method: "wallet" } });
     expect(res.body.payTo).toBeNull();
