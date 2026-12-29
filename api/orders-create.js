@@ -28,7 +28,9 @@ function payToFor(method) {
     telda: process.env.TELDA_USERNAME,
     wallet: process.env.WALLET_NUMBER,
   };
-  return cleanText(details[method], 100) || null;
+  const payTo = cleanText(details[method], 100);
+  // ADD_ME is the stand-in value in Netlify until the owner fills it in. Never show it to a customer.
+  return payTo && payTo.toUpperCase() !== "ADD_ME" ? payTo : null;
 }
 
 function nonNegativeNumber(value) {

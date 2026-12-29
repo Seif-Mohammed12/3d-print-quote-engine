@@ -17,7 +17,8 @@ const RefundPolicy = () => (
             <h2 className="mb-2 text-lg font-semibold tracking-[-0.01em] text-foreground">1. Deposits</h2>
             <p>
               Every order needs a 50% deposit by InstaPay, Telda or mobile wallet before we confirm and print it. The deposit is{" "}
-              <strong className="text-foreground">NON-REFUNDABLE</strong>. Defective items are covered in section 3.
+              <strong className="text-foreground">NON-REFUNDABLE</strong>, with one exception: if we cancel your order, for
+              example because we can't make it, we refund the deposit in full. Defective items are covered in section 3.
             </p>
           </div>
 

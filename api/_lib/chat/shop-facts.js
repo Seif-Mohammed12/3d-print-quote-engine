@@ -16,7 +16,7 @@ export const SHOP_FACTS = [
   "Everything is printed in PLA unless the customer asks for PETG.",
   "The largest single print is 220 x 220 x 250 mm (22 x 22 x 25 cm). For anything bigger, the customer should ask the studio on WhatsApp.",
   "Every order, from the shop or custom, needs a 50% deposit upfront, because each piece is made to order for that customer. The studio confirms and prints the order only after the deposit arrives.",
-  "The deposit is NON-REFUNDABLE. If an item arrives defective, the customer should contact the studio within 7 days of delivery.",
+  "The deposit is NON-REFUNDABLE, also when the customer cancels. The one exception: if the studio cancels the order, for example because it cannot make it, the deposit is refunded in full. If an item arrives defective, the customer should contact the studio within 7 days of delivery.",
   "Payment is by InstaPay, Telda or mobile wallet. Cash, cash on delivery and online card payment are not accepted.",
   "For shop orders, the payment details appear after the customer places the order. They pay the deposit, then send the screenshot with the order number on WhatsApp. Orders without a deposit after 48 hours may be cancelled. For custom prints, the studio arranges the deposit on WhatsApp.",
   "The rest, plus any delivery cost, is paid before the studio ships the order, or when the customer picks it up.",
