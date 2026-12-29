@@ -69,9 +69,10 @@ The landing page answers "what needs me right now?". The header shows today's da
 
 **Needs attention** (left column) lists open orders, most urgent first:
 
-1. **Overdue since …** (shown in red): has a due date earlier than today.
-2. **Due today.**
-3. **Waiting for confirmation since …**: still Pending.
+1. **Bosta: …** (shown in red): a parcel with a delivery problem, and Bosta's reason.
+2. **Overdue since …** (shown in red): has a due date earlier than today.
+3. **Due today.**
+4. **Waiting for confirmation since …**: still Pending.
 
 Each row shows the order code (opens the drawer), status, the reason, customer, delivery method and total, plus a one-click **next step** button for managers and admins: Confirm → Start printing → Mark shipped → Mark completed. The list shows 6 rows, with **Show all N** below. If due dates aren't set up yet (see Settings), a footnote says overdue orders can't be flagged.
 
@@ -137,7 +138,7 @@ Slides in from the right. The URL includes the order, so a link opens straight t
 |---|---|
 | **Status** | Status badge, overdue warning, **Change to** dropdown (managers and admins) |
 | **Customer** | Name; **email** (opens your mail app), **phone** (dials), **WhatsApp** (opens a chat, shown when the phone has at least 10 digits); the customer's own notes; "Signed-in customer" or "Guest checkout" |
-| **Delivery and payment** | Pickup or Bosta with its fee (older orders say Aramex, with no fee), the address and a warning when Bosta doesn't reach all of the area, and the payment method (cash on delivery or InstaPay) |
+| **Delivery and payment** | Pickup or Bosta with its fee (older orders have no fee), the address and a warning when Bosta doesn't reach all of the area, and the payment method (cash on delivery or InstaPay) |
 | **Bosta booking** | Bosta orders only. See "Booking with Bosta" below |
 | **Items** | Each line: quantity × name, "Bundle" tag, colour (and accent), each chosen option with its price change, bundle contents, unit price, line subtotal. Then subtotal, delivery and total |
 | **Production and notes** | Due date · Print time (hours and minutes) · Material (PLA/PETG) · Filament used (g) · Filament colour · Printer · **Internal notes** (customers never see these). Has **Save** and **Discard** buttons |
@@ -155,13 +156,25 @@ Once an order is Confirmed or Processing, press **Book with Bosta…**:
 3. Choose the size of the **packed parcel**. Anything bigger than a 50 x 45 cm bag has to be booked in Bosta's dashboard.
 4. Tick that the customer **has paid in full**. The site doesn't record the final payment, and the booking tells Bosta to collect nothing.
 
-The tracking number is then saved on the order, with **A4 label** and **A6 label** buttons. Booking doesn't change the order's status: set it to Shipped yourself. Request the courier's pickup in Bosta's dashboard.
+The tracking number is then saved on the order, with **A4 label** and **A6 label** buttons. Booking doesn't change the order's status. Request the courier's pickup in Bosta's dashboard.
 
 - **An order can only be booked once.** A second press, even from another computer, is refused.
 - **"Bosta didn't answer"** means the booking may or may not exist. Press **Check with Bosta** to find out.
 - **To cancel a booking,** cancel it in Bosta's dashboard, then open **Need to book it again?** and remove it here. Cancelling the order doesn't cancel the booking.
 
-It needs `supabase/migrations/20270101_order_shipments.sql` run once, and the key in Netlify as `BOSTA_API_KEY` ("Read/Write" access; it doesn't need Full Access).
+**Updates from Bosta** arrive by themselves once the webhook is set up:
+
+| Bosta says | What happens |
+|---|---|
+| Picked up from you (or any later step) | Confirmed or Processing becomes **Shipped** |
+| Delivered | The order becomes **Completed** |
+| A failed try, returned, lost, damaged, on hold | The status stays. The order shows the reason and goes to the top of **Needs attention** on Today, until it is out for delivery again or you complete, cancel or re-book it |
+
+A cancelled order never changes. Customers see the tracking number, a link to Bosta's page and a short line on **Track your order**, but not Bosta's reason for a problem. Parcels booked in Bosta's dashboard aren't followed.
+
+To set it up, put a long random text in Netlify as `BOSTA_WEBHOOK_SECRET`. In Bosta, under Settings > API Integration > Set Up Your Webhook, enter `https://3dprintit-eg.com/api/bosta-webhook`, the key name `Authorization` and the same text as its value.
+
+Booking needs `supabase/migrations/20270101_order_shipments.sql` run once, and the key in Netlify as `BOSTA_API_KEY` ("Read/Write" access; it doesn't need Full Access).
 
 Until the workspace migration is run, only **Internal notes** shows in the production section, with a notice explaining why.
 
@@ -327,7 +340,7 @@ In the shop, `/products?category=<slug>` filters by category. Before the migrati
 - **Website sales:** Revenue, Orders, Average order and Items sold for non-cancelled website orders. A comparison with the previous period of the same length is shown only when there's a full previous period of data; otherwise it says there isn't one yet.
 - **Orders by status** for the range.
 - **Top products** by quantity, with revenue from line totals.
-- **Delivery and payment:** pickup vs Bosta (and Aramex for older orders), cash on delivery vs InstaPay.
+- **Delivery and payment:** pickup vs Bosta, cash on delivery vs InstaPay.
 - **Offline sales (entered by hand):** revenue and count from the sales ledger, kept apart from website figures, with a **Manage offline sales** link.
 - **Not available yet:** lists metrics that can't honestly be calculated, with the reason. *Filament used* shows only what's recorded on completed orders and never estimates the rest. *Margin per gram*, *Quote conversion*, *Turnaround time* and *Printer utilisation* say what data each would need.
 
@@ -377,7 +390,7 @@ Run it once in the Supabase SQL editor, then reload the admin. Until then, every
 | Area | Functions |
 |---|---|
 | Orders | `admin-orders-list`, `admin-orders-get` (with history), `admin-orders-update` (`{orderId, patch, expectedUpdatedAt}` → 409 `CONFLICT` if changed), `admin-orders-bulk-update`, `admin-orders-delete` (admin only: `?id=` for one, a `{ ids }` body for up to 200, `?all=true` for every order) |
-| Bosta booking | `admin-order-shipment` (`GET` for viewers; `POST` with `book`, `check`, `clear` or `label` for managers and admins) |
+| Bosta booking | `admin-order-shipment` (`GET` for viewers; `POST` with `book`, `check`, `clear` or `label` for managers and admins), `bosta-webhook` (called by Bosta, checked by `BOSTA_WEBHOOK_SECRET`) |
 | Products | `admin-products-list`, `admin-products-upsert`, `admin-products-patch` (inline edits), `admin-products-bulk`, `admin-products-duplicate`, `admin-products-delete`, `admin-products-reorder` |
 | Photos | `admin-product-images-upload`, `-reorder`, `-delete`, `-set-color`, `-set-option` |
 | Product colours | `admin-product-colors-upsert` (with "save to library"), `-reorder`, `-delete` |
@@ -396,5 +409,5 @@ Code lives in `src/pages/admin/` (pages), `src/components/admin/` (shell, palett
 - **Quotes aren't connected** (see section 5).
 - **No admin-user management screen.**
 - **Stock doesn't limit sales.**
-- **Some delivery fees aren't in totals:** New Valley, North Coast and South Sinai have no set price, and older Aramex orders have none either. Confirm those with the customer.
+- **Some delivery fees aren't in totals:** New Valley, North Coast and South Sinai have no set price, and older delivery orders have none either. Confirm those with the customer.
 - **Delivery prices are in the code** (`shared/delivery.js`), one price per order. They cover Bosta's small and medium parcels, up to a 40 x 35 cm bag. Bosta's bulky prices start above 50 x 100 cm, and its limit is 20 kg. Customers are told a larger or heavier order can cost more, so contact them with the new price before you ship; the site doesn't change the order's total for you.

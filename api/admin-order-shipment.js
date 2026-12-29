@@ -4,12 +4,13 @@ import { requireAdmin } from "./_lib/admin-auth.js";
 import { parseJsonBody } from "./_lib/schema.js";
 import { isUuid } from "./_lib/order-pricing.js";
 import * as bosta from "./_lib/bosta-api.js";
-import { bookShipment, checkShipment, clearShipment, publicShipment, readShipment, shipmentError, shipmentLabel } from "./_lib/shipments.js";
+import { bookShipment, checkShipment, clearShipment, publicShipment, readShipment, shipmentError, shipmentLabel, shipmentProblems } from "./_lib/shipments.js";
 import { findGovernorate } from "../shared/bosta.js";
 
 /**
  * An order's Bosta booking.
  *
+ * GET ?problems=1             { problems } on every open order   (viewer and up)
  * GET ?orderId=…             { configured, shipment }            (viewer and up)
  * GET ?orderId=…&districts=1 { districts } in its governorate    (viewer and up)
  * POST { orderId, action }   "book", "check", "clear" or "label" (manager and up)
@@ -19,6 +20,13 @@ import { findGovernorate } from "../shared/bosta.js";
 export async function orderShipment(event, { db, key, userId, api = bosta }) {
   if (!db) return json(500, { error: "Server misconfigured: Supabase env vars are missing" });
   const post = event.httpMethod === "POST";
+  if (!post && event.queryStringParameters?.problems) {
+    try {
+      return json(200, { problems: await shipmentProblems(db) });
+    } catch (err) {
+      return shipmentError(err);
+    }
+  }
   const parsed = post ? parseJsonBody(event, 8192) : { value: {} };
   if (parsed.response) return parsed.response;
   const body = parsed.value;

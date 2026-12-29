@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { cancelMyOrder, CUSTOMER_CANCELLABLE_STATUSES } from "@/lib/orders-api";
 import { toast } from "sonner";
 import { NON_REFUNDABLE, paymentMethodLabel } from "../../shared/order-deposit.js";
-import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
+import { courierName, deliveryCostNote, totalLabel } from "../../shared/delivery.js";
 
 function MetadataRow({ label, value }: { label: string; value?: string | number | null }) {
   if (value === undefined || value === null || value === "") return null;
@@ -165,7 +165,7 @@ export default function OrderDetail() {
                       <MetadataRow label={`${payment.deposit.percent}% deposit, ${NON_REFUNDABLE}`} value={`${payment.deposit.amount} EGP`} />
                     ) : null}
                     <MetadataRow label="Payment method" value={paymentMethodLabel(payment?.method)} />
-                    <MetadataRow label="Shipping method" value={shipping?.method === "bosta" ? "Delivery" : shipping?.method} />
+                    <MetadataRow label="Shipping method" value={courierName(shipping?.method) ? "Delivery" : shipping?.method} />
                     <MetadataRow label="Shipping provider" value={shipping?.provider} />
                   </div>
                 </div>

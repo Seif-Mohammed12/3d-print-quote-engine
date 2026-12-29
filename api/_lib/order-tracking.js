@@ -2,6 +2,7 @@
 // name, phone, address and notes: only the fields named here may ever leave the server.
 import crypto from "node:crypto";
 import { hashVisitor, visitorIp } from "./chat/rate-limit.js";
+import { customerStage } from "./bosta-tracking.js";
 import { isValidEmail } from "./order-pricing.js";
 
 export const LOOKUP_WINDOW_SECONDS = 15 * 60;
@@ -47,7 +48,7 @@ export async function lookupAllowed({ db, headers, email, secret }) {
 const amount = (value) => (value == null || !Number.isFinite(Number(value)) ? null : Number(value));
 const text = (value) => (typeof value === "string" && value ? value : null);
 
-export function publicOrder(order, items, history) {
+export function publicOrder(order, items, history, shipment = null) {
   const isQuote = order.order_type === "quote";
   const method = ["pickup", "bosta", "aramex"].includes(order.shipping?.method) ? order.shipping.method : null;
   // The first time the order reached each status.
@@ -67,6 +68,8 @@ export function publicOrder(order, items, history) {
       secondaryColor: text(item.item_data?.secondaryColor),
     })),
     delivery: method,
+    // Why a delivery failed stays with the studio: the customer is told to get in touch.
+    parcel: shipment?.tracking_number && order.status !== "cancelled" ? { trackingNumber: shipment.tracking_number, stage: customerStage(shipment) } : null,
     paymentMethod: text(order.payment?.method),
     // A quote's figures are the customer's own estimate, not an agreed price.
     total: isQuote ? null : amount(order.totals?.total),

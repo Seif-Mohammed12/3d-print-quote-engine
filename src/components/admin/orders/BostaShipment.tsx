@@ -4,7 +4,7 @@ import { Download, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState, SetupNotice } from "@/components/admin/ui";
 import { AdminApiError, errorMessage, isSetupMissing } from "@/lib/admin/api";
-import type { AdminOrder } from "@/lib/admin/orders";
+import { formatOrderDate, type AdminOrder } from "@/lib/admin/orders";
 import {
   bookShipment,
   checkShipment,
@@ -28,6 +28,7 @@ export default function BostaShipment({ order, canWrite }: { order: AdminOrder; 
     queryKey: key,
     queryFn: () => fetchShipment(order.id),
     retry: false,
+    refetchOnWindowFocus: true,
     // Another tab may be booking it. After a minute without an answer the server calls it unsure.
     refetchInterval: (q) => (q.state.data?.shipment?.state === "booking" ? 10_000 : false),
   });
@@ -70,6 +71,18 @@ export default function BostaShipment({ order, canWrite }: { order: AdminOrder; 
           Booked with Bosta. Tracking number <strong className="num select-all">{shipment.trackingNumber}</strong>
           <span className="block text-xs text-muted-foreground" dir="auto">{shipment.district}</span>
         </p>
+        {shipment.progress ? (
+          <p>
+            Bosta says: <span className="font-medium">{shipment.progress}</span>
+            {shipment.progressAt ? <span className="num text-xs text-muted-foreground"> · {formatOrderDate(shipment.progressAt, true)}</span> : null}
+          </p>
+        ) : null}
+        {shipment.problem ? (
+          <p role="alert" className="text-amber-300">
+            Needs you: <bdi>{shipment.problem}</bdi>
+            {shipment.tries ? ` Tries so far: ${shipment.tries}.` : ""}
+          </p>
+        ) : null}
         {over ? <p role="alert" className="text-amber-300">This order is cancelled, but the booking isn't. Cancel it in Bosta's dashboard too.</p> : null}
         {canWrite ? (
           <>

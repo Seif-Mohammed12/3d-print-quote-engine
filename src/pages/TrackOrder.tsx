@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Check } from "lucide-react";
 import Layout from "@/components/Layout";
-import { TRACK_STAGES, nextStep, stageLabel, trackOrder, type TrackedOrder } from "@/lib/order-tracking";
+import { TRACK_STAGES, bostaTrackingUrl, nextStep, stageLabel, trackOrder, type TrackedOrder } from "@/lib/order-tracking";
 import { whatsappLink } from "../../shared/assistant.js";
 import { courierName, deliveryCostNote, totalLabel } from "../../shared/delivery.js";
 
@@ -59,6 +59,15 @@ function Result({ order }: { order: TrackedOrder }) {
           WhatsApp us
         </a>
       </div>
+
+      {order.parcel ? (
+        <p>
+          Bosta tracking number <strong className="select-all">{order.parcel.trackingNumber}</strong>
+          <a href={bostaTrackingUrl(order.parcel.trackingNumber)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-fit items-center font-semibold underline underline-offset-2">
+            See it on Bosta's website
+          </a>
+        </p>
+      ) : null}
 
       {order.status === "cancelled" ? null : <Stages order={order} />}
 
