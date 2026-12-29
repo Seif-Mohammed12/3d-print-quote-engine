@@ -23,6 +23,7 @@ const columns = [
     links: [
       { to: "/about", label: "About" },
       { to: "/contact", label: "Contact" },
+      { to: "/track-order", label: "Track your order" },
       { to: "/orders", label: "Your orders" },
     ],
   },

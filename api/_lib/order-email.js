@@ -138,6 +138,9 @@ export function buildCustomerOrderHtml({ orderCode, shipping, payment, items, to
         <strong>Payment:</strong> ${e(paymentMethodLabel(payment.method))}
       </p>
       ${totalsBlock(totals, shipping.method)}
+      <p style="margin: 16px 0 0; font-size: 14px;">
+        Follow your order at <a href="https://3dprintit-eg.com/track-order">3dprintit-eg.com/track-order</a> with your order ID and this email address.
+      </p>
       <p style="margin: 16px 0 0; font-size: 13px; color: #6b7280;">
         Need to edit something? Reply to this email or contact us on WhatsApp: +20 109 922 8486.
       </p>`,
