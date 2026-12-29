@@ -30,6 +30,21 @@ export function replySchema(slugs) {
   };
 }
 
+/** Every percentage in a text as plain digits, "50%" and "٥٠٪" alike. */
+function percentages(text) {
+  const plain = String(text || "").replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  return [...plain.matchAll(/(\d+(?:[.,\u066B]\d+)?)\s*[%\u066A]|[%\u066A]\s*(\d+)/g)].map((m) => m[1] || m[2]);
+}
+
+/**
+ * The AI once told a customer the deposit was 55% instead of 50%. A percentage has to come from
+ * our facts or from the customer; anything else is thrown away and asked for again.
+ */
+export function hasUnknownPercentage(output, sources) {
+  const known = new Set(sources.flatMap(percentages));
+  return [output.reply, output.handoff].flatMap(percentages).some((n) => !known.has(n));
+}
+
 function checkOutput(output) {
   const reply = typeof output?.reply === "string" ? output.reply.replace(/\*\*/g, "").trim() : "";
   const handoffOk = output?.handoff == null || typeof output.handoff === "string";
@@ -79,7 +94,12 @@ export async function respond(
     }
     usage.inputTokens += result.usage?.inputTokens || 0;
     usage.outputTokens += result.usage?.outputTokens || 0;
-    return checkOutput(result.output);
+    const checked = checkOutput(result.output);
+    const customerText = messages.filter((m) => m.role === "user").map((m) => m.content);
+    if (hasUnknownPercentage(checked, [context.instructions, ...customerText])) {
+      throw new ProviderError("wrong_percentage", { retryable: true });
+    }
+    return checked;
   };
 
   let answer;
