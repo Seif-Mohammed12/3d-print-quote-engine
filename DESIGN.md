@@ -418,8 +418,11 @@ An honest blank plate in place of a missing photo. It has a dashed 1px rule edge
 ### Phone Buy Bar
 Fixed to the bottom of the product page on phones only: price, chosen colour and a primary Add to cart, above a hairline top rule. It respects the safe-area inset.
 
+### Cart
+The cart slides in from the right: full screen on phones, a 460px panel from 640px up. Each line shows the 4:3 photo in the chosen colour, a 12px colour chip with its name, the options, a stepper and the price. The subtotal and a full-width Checkout stay fixed at the bottom on raised graphite. The full cart page uses the same lines with a larger photo and a ruled summary beside them.
+
 ### Named Rules
-**The Spine Rule.** The sleeve spine is the only moving part. Choosing a colour wipes it; nothing else animates on its own. Under reduced motion, animations and transitions collapse to instant. Content never fades or slides up on scroll.
+**The Spine Rule.** The sleeve spine is the only moving part on the page itself. Choosing a colour wipes it; nothing else animates on its own (the cart panel and dialogs move only when opened or closed). Under reduced motion, animations and transitions collapse to instant. Content never fades or slides up on scroll.
 
 ## Do's and Don'ts
 
