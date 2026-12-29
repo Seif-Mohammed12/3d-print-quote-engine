@@ -1,4 +1,4 @@
-import type { Product, SelectedOption } from "@/lib/brand-catalog";
+import type { Product, ProductOptionGroup, SelectedOption } from "@/lib/brand-catalog";
 
 export const categoryLabel: Record<string, string> = {
   pforge: "Gaming & Setup",
@@ -84,7 +84,7 @@ export function firstAvailableColorId(colors: Product["primaryColors"]) {
   return (colors.find((c) => !c.outOfStock) || colors[0])?.id || "";
 }
 
-/** groupId → chosen valueId ("" for none). Required groups start on their first available value. */
+/** groupId → chosen valueId, or the typed text ("" for none). Required groups start on their first available value. */
 export type OptionSelection = Record<string, string>;
 
 export function defaultOptionSelection(product: Pick<Product, "optionGroups">): OptionSelection {
@@ -98,6 +98,11 @@ export function defaultOptionSelection(product: Pick<Product, "optionGroups">): 
 export function selectedOptions(product: Pick<Product, "optionGroups">, selection: OptionSelection): SelectedOption[] {
   const out: SelectedOption[] = [];
   for (const g of product.optionGroups || []) {
+    if (g.displayType === "text") {
+      const text = tidyOptionText(selection[g.id]);
+      if (text) out.push({ groupId: g.id, groupName: g.name, valueId: "", valueLabel: text, text, priceDelta: 0 });
+      continue;
+    }
     const v = g.values.find((x) => x.id === selection[g.id]);
     if (v) out.push({ groupId: g.id, groupName: g.name, valueId: v.id, valueLabel: v.label, priceDelta: v.priceDelta });
   }
@@ -108,9 +113,45 @@ export function selectedOptions(product: Pick<Product, "optionGroups">, selectio
 export function missingRequiredOptions(product: Pick<Product, "optionGroups">, selection: OptionSelection) {
   return (product.optionGroups || []).filter((g) => {
     if (!g.isRequired) return false;
+    if (g.displayType === "text") return !tidyOptionText(selection[g.id]);
     const v = g.values.find((x) => x.id === selection[g.id]);
     return !v || !v.isAvailable;
   });
+}
+
+function tidyOptionText(value: string | undefined) {
+  return (value || "").normalize("NFC").trim().replace(/ {2,}/g, " ");
+}
+
+/** What's wrong with typed text, or "". Mirrors checkOptionText in api/_lib/order-pricing.js; the server decides. */
+export function optionTextProblem(group: Pick<ProductOptionGroup, "name" | "maxLength">, value: string | undefined) {
+  const text = tidyOptionText(value);
+  if (!text) return "";
+  if (group.maxLength && [...text].length > group.maxLength) return `${group.name} can be at most ${group.maxLength} characters`;
+  if (!/^[\p{L}\p{M}\p{N} .'’&-]+$/u.test(text) || !/[\p{L}\p{N}]/u.test(text)) {
+    return `${group.name} can only use Arabic or English letters, numbers and spaces`;
+  }
+  return "";
+}
+
+/** Why these choices can't go in the cart yet, or "". */
+export function optionsBlockedReason(product: Pick<Product, "optionGroups">, selection: OptionSelection) {
+  const missing = missingRequiredOptions(product, selection);
+  if (missing.length) {
+    const names = (text: boolean) => missing.filter((g) => (g.displayType === "text") === text).map((g) => g.name.toLowerCase()).join(" and ");
+    const parts = [names(false) && `choose ${names(false)}`, names(true) && `enter ${names(true)}`].filter(Boolean).join(" and ");
+    return parts.charAt(0).toUpperCase() + parts.slice(1);
+  }
+  for (const g of product.optionGroups || []) {
+    const problem = g.displayType === "text" ? optionTextProblem(g, selection[g.id]) : "";
+    if (problem) return problem;
+  }
+  return "";
+}
+
+/** One option choice as checkout sends it. */
+export function optionForOrder(o: SelectedOption) {
+  return o.text !== undefined ? { groupId: o.groupId, text: o.text } : { groupId: o.groupId, valueId: o.valueId };
 }
 
 /** Unit price with option adjustments. Mirrors api/_lib/order-pricing.js; the server decides. */
@@ -137,6 +178,6 @@ export function imagesForSelection(
 /** Re-read saved option choices against the live product so prices and labels are current. */
 export function liveOptions(product: Pick<Product, "optionGroups">, saved: SelectedOption[] | undefined): SelectedOption[] {
   const selection: OptionSelection = {};
-  for (const o of saved || []) selection[o.groupId] = o.valueId;
+  for (const o of saved || []) selection[o.groupId] = o.text ?? o.valueId;
   return selectedOptions(product, selection);
 }

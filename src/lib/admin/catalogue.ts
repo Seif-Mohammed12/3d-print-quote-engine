@@ -66,7 +66,7 @@ export type Category = {
   sort_order: number;
 };
 
-export type OptionDisplay = "buttons" | "swatches" | "dropdown";
+export type OptionDisplay = "buttons" | "swatches" | "dropdown" | "text";
 
 export type OptionGroup = {
   id: string;

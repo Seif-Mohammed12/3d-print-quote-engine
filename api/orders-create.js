@@ -60,13 +60,14 @@ async function loadCatalogue(supabase, productIds) {
   const optionsByProduct = {};
   const { data: groups, error: groupsError } = await supabase
     .from("product_option_groups")
-    .select("id, product_id, name, is_required, product_option_values(id, label, price_delta, grams_delta, is_available)")
+    .select("id, product_id, name, display_type, is_required, product_option_values(id, label, price_delta, grams_delta, is_available)")
     .in("product_id", productIds);
   if (groupsError && !isMissingSchema(groupsError)) throw new Error("options lookup failed");
   for (const g of groups || []) {
     (optionsByProduct[g.product_id] ||= []).push({
       id: g.id,
       name: g.name,
+      display_type: g.display_type,
       is_required: Boolean(g.is_required),
       values: g.product_option_values || [],
     });

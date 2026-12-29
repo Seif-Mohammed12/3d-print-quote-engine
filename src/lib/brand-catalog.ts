@@ -31,8 +31,11 @@ export type ProductOptionValue = {
 export type ProductOptionGroup = {
   id: string;
   name: string;
-  displayType: "buttons" | "swatches" | "dropdown";
+  /** "text" is typed by the customer and has no values. */
+  displayType: "buttons" | "swatches" | "dropdown" | "text";
   isRequired: boolean;
+  /** Longest text a "text" group accepts. */
+  maxLength?: number;
   values: ProductOptionValue[];
 };
 
@@ -40,8 +43,11 @@ export type ProductOptionGroup = {
 export type SelectedOption = {
   groupId: string;
   groupName: string;
+  /** "" for typed text. */
   valueId: string;
   valueLabel: string;
+  /** What the customer typed, for "text" groups. */
+  text?: string;
   priceDelta: number;
 };
 

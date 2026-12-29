@@ -52,6 +52,11 @@ function itemPrice(item: Record<string, unknown>) {
   return `EGP${formatText(price)}`;
 }
 
+/** The PDF's built-in font has no Arabic, so names it can't draw point back to the order. */
+function pdfOptionValue(value: string | undefined) {
+  return /^[\u0020-\u00ff’–]*$/.test(value || "") ? value : "as typed in your order";
+}
+
 function buildItemDetails(item: Record<string, unknown>) {
   return joinParts([
     item.brand ? String(item.brand).toUpperCase() : null,
@@ -65,7 +70,7 @@ function buildItemDetails(item: Record<string, unknown>) {
     item.primaryColor ? `Primary: ${item.primaryColor}` : null,
     item.secondaryColor ? `Secondary: ${item.secondaryColor}` : null,
     Array.isArray(item.options) && item.options.length
-      ? (item.options as Array<{ group?: string; value?: string }>).map((o) => `${o.group}: ${o.value}`).join(", ")
+      ? (item.options as Array<{ group?: string; value?: string }>).map((o) => `${o.group}: ${pdfOptionValue(o.value)}`).join(", ")
       : null,
     formatBundleItems(item.bundleItems) ? `Includes: ${formatBundleItems(item.bundleItems)}` : null,
   ]) || "-";

@@ -224,7 +224,7 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string | nu
                             {d.primaryColor ? <li>Colour: {d.primaryColor}{d.secondaryColor ? ` / accent ${d.secondaryColor}` : ""}</li> : null}
                             {(d.options || []).map((op) => (
                               <li key={op.groupId}>
-                                {op.group}: <span className="text-foreground">{op.value}</span>
+                                {op.group}: <bdi className="text-foreground">{op.value}</bdi>
                                 {op.priceDelta ? <span className="num"> ({op.priceDelta > 0 ? "+" : "−"}{formatEGP(Math.abs(op.priceDelta))})</span> : null}
                               </li>
                             ))}

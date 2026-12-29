@@ -234,8 +234,9 @@ On wide screens a **Shop card preview** beside the tabs shows the product as the
 
 Choices a customer makes besides colour, such as size, pattern or finish. "No options" means customers only pick colours.
 
-- **Add option group** with a **Group name** (e.g. Size), **Shown as** (Buttons, Swatches or Dropdown) and a **Required** switch.
+- **Add option group** with a **Group name** (e.g. Size), **Shown as** (Buttons, Swatches, Dropdown or Typed text) and a **Required** switch.
 - Each group has values: **Label** · **Swatch** colour (for swatch groups) · **Price ±** (EGP added to or taken off the price) · **Grams ±** · **Available** · **Photos** (how many photos are linked to this value) · move up/down and remove. Use **Add value** to add more.
+- **Typed text** has no values: the customer types it, in Arabic or English (a name for a keychain, for example). It appears with the order's other options. The limit is `LIMITS.optionText` in `api/_lib/order-pricing.js`. Needs `supabase/migrations/20261230_text_option_type.sql`.
 - Before saving, the tab warns about problems, for example a required group with no available values ("nobody could order it") or a value that would make the price negative.
 - **Save** writes the whole set in one database transaction, so a half-saved set of options can't happen.
 - In the shop, required groups must be chosen before adding to cart. **The price is always recalculated on the server at checkout** from these values, so a tampered cart can't change it. Chosen options appear in the order drawer, emails and receipts.

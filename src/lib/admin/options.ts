@@ -57,7 +57,7 @@ export function saveProductOptions(productId: string, groups: OptionGroupDraft[]
       name: g.name,
       displayType: g.displayType,
       isRequired: g.isRequired,
-      values: g.values.map((v) => ({
+      values: (g.displayType === "text" ? [] : g.values).map((v) => ({
         id: v.id,
         label: v.label,
         swatchHex: v.swatchHex,

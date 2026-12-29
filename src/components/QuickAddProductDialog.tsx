@@ -9,7 +9,7 @@ import {
   formatEGP,
   hasDiscount,
   imagesForSelection,
-  missingRequiredOptions,
+  optionsBlockedReason,
   priceWithOptions,
   selectedOptions,
   type OptionSelection,
@@ -52,11 +52,10 @@ export default function QuickAddProductDialog({ brand, product, open, onOpenChan
     [product, secondaryColorId]
   );
   const hasSecondaryColors = (product?.secondaryColors.length || 0) > 0;
-  const missing = product ? missingRequiredOptions(product, optionSelection) : [];
   const colourOut =
     Boolean(product?.primaryColors.length) && (!selectedPrimary || Boolean(selectedPrimary.outOfStock)) ||
     (hasSecondaryColors && (!selectedSecondary || Boolean(selectedSecondary.outOfStock)));
-  const blocked = colourOut ? "This colour is out of stock right now" : missing.length ? `Choose ${missing.map((g) => g.name.toLowerCase()).join(" and ")}` : "";
+  const blocked = colourOut ? "This colour is out of stock right now" : product ? optionsBlockedReason(product, optionSelection) : "";
   const thumb = product ? imagesForSelection(product, primaryColorId, options.map((o) => o.valueId))[0] : undefined;
 
   return (
