@@ -222,6 +222,21 @@
   }
 }
 
+/* Chat button: clears the phone buy bar and the cookie banner (which publishes its height) */
+.chat-launcher {
+  bottom: calc(1rem + max(env(safe-area-inset-bottom), var(--cookie-banner-height, 0px)));
+}
+@media (min-width: 768px) {
+  .chat-launcher {
+    bottom: calc(1.5rem + var(--cookie-banner-height, 0px));
+  }
+}
+@media (max-width: 767px) {
+  .has-buy-bar .chat-launcher {
+    bottom: calc(1rem + max(72px + env(safe-area-inset-bottom), var(--cookie-banner-height, 0px)));
+  }
+}
+
 /* The one authored motion: a new plastic colour wipes down the sleeve spine */
 @keyframes spine-wipe {
   from {

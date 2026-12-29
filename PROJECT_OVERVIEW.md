@@ -49,6 +49,14 @@ npm run seed:supabase
 ## 5. Custom quotes: 3D Print OS instant quoter
 `/quote` (`src/pages/Quote.tsx`) renders `src/components/InstantQuoter.tsx`: the external **3D Print OS** quoter iframe (`<print-quoter>`, loaded once by `src/lib/print-quoter.ts` from `https://3d-print-os.vercel.app/embed.js`; JSX type in `src/print-quoter.d.ts`) with loading, 25 s fallback (Retry + WhatsApp) and thank-you states. Separate repo `3d-print-os`; its orders go to that system, not this site. The publishable key only works on `https://3dprintit-eg.com`, `https://www.3dprintit-eg.com` and `http://localhost:4174`, so run the site on port 4174 to test it. `/services` still describes custom printing (your file / your idea / bulk).
 
+## 5b. Shop assistant (Layla)
+- Widget: `src/components/chat/` (`ChatGate` waits for page load, asks `GET /api/chat` if it is on, then lazy-loads `ChatWidget`). Hidden on admin, cart and checkout pages (`isChatHiddenOn` in `src/lib/chat.ts`).
+- Server: `api/chat.js` and `api/_lib/chat/`. `gemini.js` is the only file that knows the AI provider; `system-prompt.js` holds the rules; **`shop-facts.js` holds what she may say about delivery, payment and so on: update it when those pages change**. Products are read with the anon key and cached for 5 minutes.
+- Name, WhatsApp number and message limits: `shared/assistant.js`.
+- Off unless `CHAT_ENABLED=true` and `GEMINI_API_KEY`, `CHAT_IP_SALT` and the Supabase keys are set. Optional: `GEMINI_MODEL`, `CHAT_DAILY_LIMIT`.
+- Rate limits need `supabase/migrations/20261229_chat_rate_limits.sql`. Until it is run, every message gets the "can't answer right now" reply.
+- Chat text is never stored or logged.
+
 ## 6. Code map
 - `src/pages/` one per route; `src/pages/admin/`.
 - `src/components/`: Navbar, Footer, Layout, ModelViewer, CookieConsentBanner, QuickAddProductDialog, ReceiptPdfDialog, `catalog/` (`Sleeve`, `CatalogueRow`, `ColorPicker`), `admin/AdminNav`.
