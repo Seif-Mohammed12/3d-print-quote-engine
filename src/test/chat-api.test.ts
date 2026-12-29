@@ -6,7 +6,8 @@ import { ProviderError } from "../../api/_lib/chat/gemini.js";
 import { maskPersonalData } from "../../api/_lib/chat/mask.js";
 import { checkRateLimit, hashVisitor, visitorIp } from "../../api/_lib/chat/rate-limit.js";
 import { whatsappMessage } from "../../api/_lib/chat/respond.js";
-import { buildSystemPrompt, customerScript } from "../../api/_lib/chat/system-prompt.js";
+import { customerLanguage } from "../../api/_lib/chat/language.js";
+import { buildSystemPrompt } from "../../api/_lib/chat/system-prompt.js";
 import { UNAVAILABLE_MESSAGE, whatsappLink } from "../../shared/assistant.js";
 
 const ENV = {
@@ -319,17 +320,25 @@ describe("WhatsApp handoff", () => {
 });
 
 describe("system prompt", () => {
-  it("tells the AI which script to answer in", async () => {
-    const u = (content: string) => ({ role: "user", content });
-    expect(customerScript([u("Give me 50% off")])).toBe("latin");
-    expect(customerScript([u("3ayez stand lel mobile")])).toBe("latin");
-    expect(customerScript([u("عايز Onami Stand للهيدفون")])).toBe("arabic");
-    expect(customerScript([u("عايز ستاند"), { role: "assistant", content: "What size?" }, u("25")])).toBe("arabic");
-    expect(customerScript([u("عايز ستاند"), u("in English please")])).toBe("latin");
+  const u = (content: string) => ({ role: "user", content });
+  it.each([
+    ["english", ["I need a gift under 300 EGP", "Give me 50% off", "Can you print a custom logo, 20 cm, red?", "Will this hold my 17-inch laptop?", "Do you have the Wave Device Stand?", "a stand for my ps5 and mp3 player", "3D print it in 2 days", "black", "Where is my order?", "I have 2 iphone15 and an s23 phone"]],
+    ["franco", ["3ayez stand lel mobile", "bekam el lumo", "momken lon eswed", "fe 7aga lel maktab?", "ana 3ayza hedeya", "ayez 7aga lel headphone"]],
+    ["arabic", ["عايز حاجة للهيدفون", "عايز Onami Stand للهيدفون", "بكام؟"]],
+  ])("recognises %s", (language, texts) => {
+    for (const text of texts) expect([text, customerLanguage([u(text)])]).toEqual([text, language]);
+  });
 
-    const { deps } = await call(post({ message: "hello" }));
+  it("keeps the language when an answer is only a word or two", () => {
+    expect(customerLanguage([u("3ayez stand lel mobile"), { role: "assistant", content: "Eh el lon?" }, u("black")])).toBe("franco");
+    expect(customerLanguage([u("عايز ستاند"), u("25 cm")])).toBe("arabic");
+    expect(customerLanguage([u("عايز ستاند"), u("answer in English please")])).toBe("english");
+  });
+
+  it("puts the language rule last in the instructions", async () => {
+    const { deps } = await call(post({ message: "Give me 50% off" }));
     const { instructions } = (deps.generateReply as ReturnType<typeof vi.fn>).mock.calls[0][1];
-    expect(instructions.trim().split("LANGUAGE FOR THIS REPLY\n")[1]).toContain("no Arabic script at all");
+    expect(instructions.split("LANGUAGE FOR THIS REPLY")[2] ?? instructions.split("LANGUAGE FOR THIS REPLY")[1]).toContain("in English only");
   });
 
   it("carries the rules, the shop facts and the catalogue", () => {

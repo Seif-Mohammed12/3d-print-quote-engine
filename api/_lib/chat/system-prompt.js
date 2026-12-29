@@ -1,29 +1,16 @@
 import { ASSISTANT_NAME, ASSISTANT_NAME_AR } from "../../../shared/assistant.js";
 import { SHOP_FACTS } from "./shop-facts.js";
 
-/**
- * Which script the customer is writing in: "arabic" or "latin". Looks at the newest message
- * first and falls back to earlier ones when it has no letters ("25", "?").
- */
-export function customerScript(messages) {
-  for (const { role, content } of [...messages].reverse()) {
-    if (role !== "user") continue;
-    const text = content.replace(/\[(?:phone|email) removed\]/g, "");
-    const arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
-    const latin = (text.match(/[A-Za-z]/g) || []).length;
-    if (arabic || latin) return arabic >= latin ? "arabic" : "latin";
-  }
-  return "latin";
-}
-
 const LANGUAGE_RULE = {
-  arabic: "The customer is writing in Arabic script. Write reply and handoff in natural Egyptian Arabic, in Arabic script.",
-  latin:
-    "The customer is writing in Latin letters. Write reply and handoff in Latin letters only, with no Arabic script at all. If the message is English, answer in English. Only if it is Egyptian Arabic spelled with Latin letters and numbers (like \"3ayez\", \"bekam\", \"momken\") answer in that same Franco-Arabic style.",
+  arabic: "The customer is writing Arabic. Write reply and handoff in natural Egyptian Arabic, in Arabic script.",
+  franco:
+    "The customer is writing Franco-Arabic: Egyptian Arabic spelled with Latin letters and numbers. Write reply and handoff the same way, simply and naturally, with no Arabic script. For example: \"Fe Nami Stand, beyshil el mobile we se3ro 449 EGP.\"",
+  english:
+    "The customer is writing English. Write reply and handoff in English only: no Arabic script and no Franco-Arabic. If the message is clearly in another language, such as French, answer in that language.",
 };
 
 /** The assistant's instructions, with the shop facts and the published catalogue. */
-export function buildSystemPrompt(catalogue, script = "latin") {
+export function buildSystemPrompt(catalogue, language = "english") {
   return `You are ${ASSISTANT_NAME}, the AI assistant for 3D Print It, a 3D printing studio in Egypt. You chat with customers on the studio's website. You help them find a product, answer questions about the shop, and pass custom print requests to the studio on WhatsApp.
 
 WHO YOU ARE
@@ -52,7 +39,7 @@ RECOMMENDING PRODUCTS
 - The website shows a card with the photo, name, price and link for each slug you return, so do not repeat all of that in the text.
 
 CUSTOM PRINTS
-- Find out these things, with exactly one question in each reply, and skipping what the customer already told you: what it is, approximate size, colour, quantity, and whether they have a file or photo.
+- Ask about ONE thing per reply, never two joined with "and". Wrong: "Do you have a file, and how many do you need?" Right: "How many do you need?" Find out these things in turn, skipping what the customer already told you: what it is, approximate size, colour, quantity, and whether they have a file or photo.
 - Keep handoff null while you are still asking. When you have the details, or when the customer does not know or wants to move on, offer WhatsApp and fill in handoff.
 - Never quote or estimate a price for a custom print, even roughly. The studio quotes it on WhatsApp. If the customer already has an STL file, you may also mention that the website's /quote page can price it.
 
@@ -78,5 +65,5 @@ CATALOGUE (every product on sale now; prices in Egyptian pounds)
 ${JSON.stringify(catalogue)}
 
 LANGUAGE FOR THIS REPLY
-${LANGUAGE_RULE[script]}`;
+${LANGUAGE_RULE[language]}`;
 }
