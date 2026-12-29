@@ -37,12 +37,17 @@ export async function trackOrder(event, { db, secret }) {
     if (error) throw new Error(error.message);
     if (!sameEmail(order?.customer_email, email) || !order) return json(404, NOT_FOUND);
 
-    const [items, history] = await Promise.all([
+    const [items, history, shipment] = await Promise.all([
       db.from("order_items").select("name, qty, item_data").eq("order_id", order.id).order("created_at", { ascending: true }),
       db.from("order_status_history").select("new_status, created_at").eq("order_id", order.id).order("created_at", { ascending: true }),
+      order.shipping?.method === "bosta"
+        ? db.from("order_shipments").select("tracking_number, bosta_state, problem_reason").eq("order_id", order.id).eq("state", "booked").maybeSingle()
+        : null,
     ]);
     if (items.error || history.error) throw new Error((items.error || history.error).message);
-    return json(200, { order: publicOrder(order, items.data || [], history.data || []) });
+    // The parcel is extra: without it the customer still sees the order.
+    if (shipment?.error) console.error("orders-track: no parcel", shipment.error.code);
+    return json(200, { order: publicOrder(order, items.data || [], history.data || [], shipment?.data) });
   } catch (err) {
     console.error("orders-track failed:", err?.message);
     return json(503, UNAVAILABLE);

@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
 import { hasColumn, hasTable } from "./_lib/schema.js";
 import { isLegacyQuoteFlowEnabled } from "./_lib/legacy-flow.js";
+import { MIN_SECRET_LENGTH } from "./_lib/bosta-tracking.js";
 import { isResendConfigured } from "./_lib/resend.js";
 
 /**
@@ -49,6 +50,7 @@ export const handler = async (event) => {
       legacyQuoteFlow: isLegacyQuoteFlowEnabled(),
       orderEmails: isResendConfigured(),
       bostaKey: Boolean((process.env.BOSTA_API_KEY || "").trim()),
+      bostaUpdates: (process.env.BOSTA_WEBHOOK_SECRET || "").trim().length >= MIN_SECRET_LENGTH,
       serviceRoleKey: Boolean(getSupabaseAdmin()),
     },
   });

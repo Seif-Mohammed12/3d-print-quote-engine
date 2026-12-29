@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { trackOrder } from "../../api/orders-track.js";
 import { LOOKUPS_PER_EMAIL, normalizeOrderCode, publicOrder } from "../../api/_lib/order-tracking.js";
 import { buildCustomerOrderHtml } from "../../api/_lib/order-email.js";
-import { nextStep, stageLabel, type TrackedOrder } from "@/lib/order-tracking";
+import { bostaTrackingUrl, nextStep, stageLabel, type TrackedOrder } from "@/lib/order-tracking";
 import TrackOrder from "@/pages/TrackOrder";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
@@ -140,6 +140,31 @@ describe("the next step", () => {
     expect(nextStep({ ...order, status: "shipped" })).toBe("Your order has left the studio.");
     expect(nextStep({ ...order, status: "shipped", delivery: "pickup" })).toContain("due at pickup");
     expect(stageLabel("shipped", { delivery: "pickup" })).toBe("Ready for pickup");
+  });
+});
+
+describe("a parcel with Bosta", () => {
+  const row = (over = {}) => ({ tracking_number: "5108002", bosta_state: 41, problem_reason: null, ...over });
+  const see = (status: string, shipment: unknown): TrackedOrder => publicOrder({ ...ROW, status, shipping: { method: "bosta" } }, ITEMS, HISTORY, shipment);
+
+  it("tells the customer where it is", () => {
+    expect(nextStep(see("shipped", row()))).toContain("out for delivery");
+    expect(nextStep(see("shipped", row({ bosta_state: 24 })))).toContain("on its way");
+    expect(nextStep(see("shipped", row({ bosta_state: 47, problem_reason: "SECRET REASON" })))).toContain("couldn't deliver your parcel yet");
+    expect(nextStep(see("shipped", row({ bosta_state: 100, problem_reason: "Lost" })))).toContain("There's a problem with your parcel");
+    expect(nextStep(see("shipped", row({ problem_reason: "It's on its way back to you." })))).toContain("There's a problem with your parcel");
+    expect(nextStep(see("shipped", row({ bosta_state: null })))).toBe("Your order has left the studio.");
+    expect(nextStep(see("processing", row({ bosta_state: 10 })))).toContain("We're printing");
+  });
+
+  it("keeps Bosta's reason private, and says nothing about a cancelled order's parcel", () => {
+    expect(JSON.stringify(see("shipped", row({ bosta_state: 47, problem_reason: "SECRET REASON" })))).not.toContain("SECRET");
+    expect(see("cancelled", row()).parcel).toBeNull();
+    expect(see("shipped", null).parcel).toBeNull();
+  });
+
+  it("links to Bosta's own page", () => {
+    expect(bostaTrackingUrl("51/08")).toBe("https://bosta.co/en-eg/tracking-shipments?shipment-number=51%2F08");
   });
 });
 

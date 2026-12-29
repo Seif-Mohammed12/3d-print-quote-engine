@@ -10,6 +10,12 @@ export type Shipment = {
   district: string;
   error: string | null;
   bookedAt: string | null;
+  /** Bosta's latest news, in words. Null until its first update. */
+  progress: string | null;
+  progressAt: string | null;
+  /** Why the studio has to look at it. */
+  problem: string | null;
+  tries: number | null;
 };
 
 export type District = { id: string; name: string; ar: string; area: string };
@@ -27,6 +33,10 @@ const PATH = "/api/admin-order-shipment";
 
 export const fetchShipment = (orderId: string) =>
   adminFetch<{ configured: boolean; shipment: Shipment | null }>(`${PATH}?orderId=${encodeURIComponent(orderId)}`);
+
+export type ShipmentProblem = { orderId: string; problem: string; progress: string | null; at: string | null };
+
+export const fetchShipmentProblems = () => adminFetch<{ problems: ShipmentProblem[] }>(`${PATH}?problems=1`);
 
 export const fetchDistricts = (orderId: string) =>
   adminFetch<{ districts: District[] }>(`${PATH}?orderId=${encodeURIComponent(orderId)}&districts=1`);

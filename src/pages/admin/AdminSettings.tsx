@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 type SetupStatus = {
   role: AdminRole;
   schema: { categories: boolean; options: boolean; colourFlags: boolean; orderProduction: boolean; shipments: boolean };
-  switches: { legacyQuoteFlow: boolean; orderEmails: boolean; bostaKey: boolean; serviceRoleKey: boolean };
+  switches: { legacyQuoteFlow: boolean; orderEmails: boolean; bostaKey: boolean; bostaUpdates: boolean; serviceRoleKey: boolean };
 };
 
 function Row({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
@@ -103,6 +103,7 @@ export default function AdminSettings() {
                 }
               />
               <Row ok={data.switches.bostaKey} label="Bosta key" detail="BOSTA_API_KEY in Netlify, with Read/Write access. Without it, book deliveries in Bosta's dashboard." />
+              <Row ok={data.switches.bostaUpdates} label="Bosta tracking updates" detail="BOSTA_WEBHOOK_SECRET in Netlify, at least 24 characters, and the same text in Bosta's webhook settings. Without it, change delivery statuses yourself." />
               <Row ok={data.switches.serviceRoleKey} label="Server database key" detail="Functions use the Supabase service key. Without it, admin reads fall back to your own permissions." />
               <li className="flex items-start gap-3 px-4 py-3">
                 <span className="mt-0.5 w-5" aria-hidden="true" />
