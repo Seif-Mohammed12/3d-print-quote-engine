@@ -16,7 +16,7 @@ const commissions = [
 const terms = [
   { label: "Printed in", value: "About 48 hours" },
   { label: "Material", value: "PLA or PETG" },
-  { label: "Pay", value: "Cash on delivery or InstaPay" },
+  { label: "Pay", value: "InstaPay, Telda or mobile wallet, with a 50% deposit" },
   { label: "Get it", value: "Aramex or free pickup, New Cairo" },
 ];
 

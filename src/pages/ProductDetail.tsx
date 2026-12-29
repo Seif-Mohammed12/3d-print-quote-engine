@@ -376,7 +376,10 @@ export default function ProductDetail() {
               </div>
               <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
                 <dt className="text-muted-foreground">Pay</dt>
-                <dd>Cash on delivery or InstaPay</dd>
+                <dd>
+                  50% deposit (<strong>NON-REFUNDABLE</strong>), the rest before shipping or at pickup. InstaPay, Telda or mobile
+                  wallet, no cash.
+                </dd>
               </div>
               <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
                 <dt className="text-muted-foreground">Delivery</dt>

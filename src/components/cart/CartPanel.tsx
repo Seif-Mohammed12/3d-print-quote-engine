@@ -70,7 +70,7 @@ export default function CartPanel() {
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="text-2xl font-bold tracking-[-0.02em]">{formatEGP(getProductSubtotal())}</span>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">Delivery is confirmed after you order. Pay cash on delivery or by InstaPay.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Delivery is confirmed after you order. 50% deposit by InstaPay, Telda or mobile wallet.</p>
                 <button
                   type="button"
                   onClick={() => {

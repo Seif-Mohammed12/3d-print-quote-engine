@@ -2,7 +2,8 @@ import { json } from "./_lib/http.js";
 import { getSupabaseAdmin } from "./_lib/supabase-admin.js";
 import { requireUser } from "./_lib/user-auth.js";
 
-const CANCELLABLE_STATUSES = ["pending", "confirmed"];
+// Confirmed means the deposit is paid, so from then on the customer talks to the studio.
+const CANCELLABLE_STATUSES = ["pending"];
 
 export const handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
@@ -33,7 +34,7 @@ export const handler = async (event) => {
 
     if (!CANCELLABLE_STATUSES.includes(order.status)) {
       return json(400, {
-        error: `Order cannot be cancelled after ${order.status}. Allowed statuses: ${CANCELLABLE_STATUSES.join(", ")}`,
+        error: "This order can't be cancelled here any more. Message us on WhatsApp and we'll help.",
       });
     }
 

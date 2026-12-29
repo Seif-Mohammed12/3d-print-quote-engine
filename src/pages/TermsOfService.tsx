@@ -41,7 +41,11 @@ const TermsOfService = () => (
             <h2 className="mb-2 text-lg font-semibold tracking-[-0.01em] text-foreground">4. Orders and Payments</h2>
             <p>
               You agree to provide accurate order and payment details. We reserve the right to refuse,
-              cancel, or limit orders in cases of errors, misuse, or suspicious activity.
+              cancel, or limit orders in cases of errors, misuse, or suspicious activity. Every order needs a 50%
+              deposit before we confirm and print it, and the rest before we ship it or when you pick it up.
+              We take InstaPay, Telda and mobile wallets, not cash. The deposit is{" "}
+              <strong className="text-foreground">NON-REFUNDABLE</strong>. Orders without a deposit after 48 hours may
+              be cancelled.
             </p>
           </div>
 

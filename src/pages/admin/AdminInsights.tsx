@@ -173,6 +173,8 @@ export default function AdminInsights() {
       aramex: count((o) => o.shipping?.method === "aramex"),
       cod: count((o) => o.payment?.method === "cod"),
       instapay: count((o) => o.payment?.method === "instapay"),
+      telda: count((o) => o.payment?.method === "telda"),
+      wallet: count((o) => o.payment?.method === "wallet"),
       total: list.length,
     };
   }, [inRange]);
@@ -292,6 +294,8 @@ export default function AdminInsights() {
                   ["Aramex", mix.aramex],
                   ["Cash on delivery", mix.cod],
                   ["InstaPay", mix.instapay],
+                  ["Telda", mix.telda],
+                  ["Mobile wallet", mix.wallet],
                 ].map(([label, n]) => (
                   <div key={label as string} className="px-4 py-3">
                     <dt className="text-xs text-muted-foreground">{label}</dt>

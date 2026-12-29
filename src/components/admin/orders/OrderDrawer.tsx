@@ -202,8 +202,19 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string | nu
                         </dd>
                       </>
                     ) : null}
-                    <dt className="text-muted-foreground">Payment</dt>
-                    <dd>{paymentLabel(order)}</dd>
+                    {order.payment?.deposit ? (
+                      <>
+                        <dt className="text-muted-foreground">Paying with</dt>
+                        <dd>{paymentLabel(order)}</dd>
+                        <dt className="text-muted-foreground">Deposit</dt>
+                        <dd>
+                          {formatEGP(order.payment.deposit.amount)}
+                          {order.status === "pending" ? ". Check it arrived before you confirm." : ""}
+                        </dd>
+                      </>
+                    ) : null}
+                    <dt className="text-muted-foreground">{order.payment?.deposit ? "Rest" : "Payment"}</dt>
+                    <dd>{order.payment?.deposit ? `${formatEGP(order.payment.deposit.balance)}, before shipping or at pickup` : paymentLabel(order)}</dd>
                   </dl>
                 </Section>
 

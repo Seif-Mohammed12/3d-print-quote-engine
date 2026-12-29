@@ -82,7 +82,8 @@ describe("order input validation", () => {
     expect(validateShipping({ method: "pickup" }).value).toMatchObject({ method: "pickup", cost: 0 });
     expect(validateShipping({ method: "aramex" }).error).toBeTruthy();
     expect(validateShipping({ method: "drone", cost: -500 }).error).toBeTruthy();
-    expect(validatePayment({ method: "cod" }).value).toEqual({ method: "cod" });
+    for (const method of ["instapay", "telda", "wallet"]) expect(validatePayment({ method }).value).toEqual({ method });
+    expect(validatePayment({ method: "cod" }).error).toBeTruthy();
     expect(validatePayment({ method: "card" }).error).toBeTruthy();
   });
 

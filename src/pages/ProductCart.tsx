@@ -63,7 +63,7 @@ export default function ProductCart() {
                 <dl className="ruled mt-6 border-t border-border text-[15px]">
                   {[
                     ["Printed", "To order, in about 48 hours"],
-                    ["Pay", "Cash on delivery or InstaPay"],
+                    ["Pay", "50% deposit, by InstaPay, Telda or mobile wallet"],
                     ["Delivery", "Aramex, cost confirmed after you order, or free pickup in New Cairo"],
                   ].map(([term, text]) => (
                     <div key={term} className="grid grid-cols-[88px_1fr] gap-4 py-3 last:pb-0">

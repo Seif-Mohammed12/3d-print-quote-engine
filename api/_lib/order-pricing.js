@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { PAYMENT_CHOICES, PAYMENT_METHODS } from "../../shared/order-deposit.js";
 
 // Server-side validation and pricing for orders. The browser's prices, names and totals are
 // never trusted for product orders: everything is rebuilt here from the products table.
@@ -84,8 +85,8 @@ export function validateShipping(raw) {
 }
 
 export function validatePayment(raw) {
-  const method = raw?.method === "instapay" ? "instapay" : raw?.method === "cod" ? "cod" : null;
-  if (!method) return { error: "Choose cash on delivery or InstaPay." };
+  const method = PAYMENT_METHODS.find((m) => m.id === raw?.method)?.id;
+  if (!method) return { error: `Choose ${PAYMENT_CHOICES}. If you only see cash on delivery, refresh the page.` };
   return { value: { method } };
 }
 

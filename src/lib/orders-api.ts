@@ -13,7 +13,7 @@ export type UserOrderRow = {
   created_at: string;
 };
 
-export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ["pending", "confirmed"];
+export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ["pending"];
 
 export async function createOrderRecord(payload: Record<string, unknown>) {
   const token = await getAccessToken();

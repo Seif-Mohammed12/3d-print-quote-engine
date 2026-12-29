@@ -1,0 +1,10 @@
+export type OrderDeposit = { percent: number; amount: number; balance: number };
+export type PaymentMethodId = "instapay" | "telda" | "wallet";
+export const DEPOSIT_PERCENT: number;
+export const NON_REFUNDABLE: string;
+export const PAYMENT_METHODS: Array<{ id: PaymentMethodId; label: string }>;
+export const PAYMENT_CHOICES: string;
+export function paymentMethodLabel(method: string | null | undefined): string;
+export function paymentMethodInText(method: string | null | undefined): string;
+export function depositFor(total: number | string | null | undefined): OrderDeposit;
+export function depositMessage(details: { orderCode: string; amount: number; method: string; hasDetails: boolean }): string;

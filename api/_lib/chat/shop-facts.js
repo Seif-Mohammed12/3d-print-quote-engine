@@ -9,14 +9,17 @@ export const SHOP_FACTS = [
   "Printing usually takes about 48 hours. Delivery time is extra. The studio confirms the timing after the order.",
   "Delivery is by Aramex. The delivery cost is confirmed after the order; there is no fixed price to quote. Which cities and areas are covered is not listed.",
   "Pickup in New Cairo is free, by arrangement.",
-  "Payment is cash on delivery or InstaPay. InstaPay details are sent after the order. There is no online card payment.",
   "Customers order on the website: open the product page, choose a colour, add to cart and check out. No account is needed.",
   // src/pages/Services.tsx
   "Materials offered: PLA and PETG. PLA suits desk gear, decor and display pieces. PETG is tougher and handles heat and impact better. ABS, TPU and resin are not offered.",
   // From the owner, 2026-12-29
   "Everything is printed in PLA unless the customer asks for PETG.",
   "The largest single print is 220 x 220 x 250 mm (22 x 22 x 25 cm). For anything bigger, the customer should ask the studio on WhatsApp.",
-  "Custom prints need a 50% deposit upfront, because each piece is made to order for that customer. How to pay it is arranged with the studio on WhatsApp.",
+  "Every order, from the shop or custom, needs a 50% deposit upfront, because each piece is made to order for that customer. The studio confirms and prints the order only after the deposit arrives.",
+  "The deposit is NON-REFUNDABLE. If an item arrives defective, the customer should contact the studio within 7 days of delivery.",
+  "Payment is by InstaPay, Telda or mobile wallet. Cash, cash on delivery and online card payment are not accepted.",
+  "For shop orders, the payment details appear after the customer places the order. They pay the deposit, then send the screenshot with the order number on WhatsApp. Orders without a deposit after 48 hours may be cancelled. For custom prints, the studio arranges the deposit on WhatsApp.",
+  "The rest, plus any delivery cost, is paid before the studio ships the order, or when the customer picks it up.",
   "Custom prints can start from an STL file, a sketch, a photo or measurements. The studio can help with the design.",
   "Bulk orders for events, shops, teams and giveaways are possible; the studio quotes them.",
   "Customers who already have an STL file can also upload it on the website's /quote page and see a price there.",
@@ -25,5 +28,5 @@ export const SHOP_FACTS = [
   "Visible fine layer lines are a normal part of this kind of 3D printing, and the studio's designs use them as texture.",
   // src/pages/Contact.tsx
   "WhatsApp is the fastest way to reach the studio.",
-  "Order status, changes and cancellations: signed-in customers can see their orders on the website's /orders page; otherwise the studio helps on WhatsApp.",
+  "Order status, changes and cancellations: signed-in customers can see their orders on the website's /orders page, and can cancel there until the order is confirmed. For anything else, the studio helps on WhatsApp.",
 ];
