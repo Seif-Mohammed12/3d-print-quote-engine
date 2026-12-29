@@ -20,7 +20,7 @@ const DISTRICTS = [
   { id: "d1", name: "First Settlement", ar: "التجمع الاول", area: "New Cairo" },
   { id: "d2", name: "Zamalek", ar: "الزمالك", area: "Zamalek" },
 ];
-const BOOKED: Shipment = { state: "booked", reference: "PO-1", trackingNumber: "5108002", size: "SMALL", district: "First Settlement", error: null, bookedAt: null };
+const BOOKED: Shipment = { state: "booked", reference: "PO-1", trackingNumber: "5108002", size: "SMALL", district: "First Settlement", error: null, bookedAt: null, progress: null, progressAt: null, problem: null, tries: null };
 
 function show({ shipment = null as Shipment | null, configured = true, order = ORDER, canWrite = true, answer = {} as object, status = 200 } = {}) {
   const sent: Record<string, unknown>[] = [];
@@ -90,6 +90,12 @@ describe("the Bosta box on an order", () => {
     show({ shipment: BOOKED, order: { ...ORDER, status: "cancelled" } });
     expect(await screen.findByRole("alert")).toHaveTextContent("the booking isn't");
     expect(screen.queryByRole("button", { name: /label/ })).toBeNull();
+  });
+
+  it("shows Bosta's news and what needs the studio", async () => {
+    show({ shipment: { ...BOOKED, progress: "Delivery problem", progressAt: "2026-12-30T10:00:00Z", problem: "Customer is not answering.", tries: 2 } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Needs you: Customer is not answering. Tries so far: 2.");
+    expect(screen.getByText("Delivery problem")).toBeInTheDocument();
   });
 
   it.each([

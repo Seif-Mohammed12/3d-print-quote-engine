@@ -69,9 +69,10 @@ The landing page answers "what needs me right now?". The header shows today's da
 
 **Needs attention** (left column) lists open orders, most urgent first:
 
-1. **Overdue since …** (shown in red): has a due date earlier than today.
-2. **Due today.**
-3. **Waiting for confirmation since …**: still Pending.
+1. **Bosta: …** (shown in red): a parcel with a delivery problem, and Bosta's reason.
+2. **Overdue since …** (shown in red): has a due date earlier than today.
+3. **Due today.**
+4. **Waiting for confirmation since …**: still Pending.
 
 Each row shows the order code (opens the drawer), status, the reason, customer, delivery method and total, plus a one-click **next step** button for managers and admins: Confirm → Start printing → Mark shipped → Mark completed. The list shows 6 rows, with **Show all N** below. If due dates aren't set up yet (see Settings), a footnote says overdue orders can't be flagged.
 
@@ -155,13 +156,25 @@ Once an order is Confirmed or Processing, press **Book with Bosta…**:
 3. Choose the size of the **packed parcel**. Anything bigger than a 50 x 45 cm bag has to be booked in Bosta's dashboard.
 4. Tick that the customer **has paid in full**. The site doesn't record the final payment, and the booking tells Bosta to collect nothing.
 
-The tracking number is then saved on the order, with **A4 label** and **A6 label** buttons. Booking doesn't change the order's status: set it to Shipped yourself. Request the courier's pickup in Bosta's dashboard.
+The tracking number is then saved on the order, with **A4 label** and **A6 label** buttons. Booking doesn't change the order's status. Request the courier's pickup in Bosta's dashboard.
 
 - **An order can only be booked once.** A second press, even from another computer, is refused.
 - **"Bosta didn't answer"** means the booking may or may not exist. Press **Check with Bosta** to find out.
 - **To cancel a booking,** cancel it in Bosta's dashboard, then open **Need to book it again?** and remove it here. Cancelling the order doesn't cancel the booking.
 
-It needs `supabase/migrations/20270101_order_shipments.sql` run once, and the key in Netlify as `BOSTA_API_KEY` ("Read/Write" access; it doesn't need Full Access).
+**Updates from Bosta** arrive by themselves once the webhook is set up:
+
+| Bosta says | What happens |
+|---|---|
+| Picked up from you (or any later step) | Confirmed or Processing becomes **Shipped** |
+| Delivered | The order becomes **Completed** |
+| A failed try, returned, lost, damaged, on hold | The status stays. The order shows the reason and goes to the top of **Needs attention** on Today, until it is out for delivery again or you complete, cancel or re-book it |
+
+A cancelled order never changes. Customers see the tracking number, a link to Bosta's page and a short line on **Track your order**, but not Bosta's reason for a problem. Parcels booked in Bosta's dashboard aren't followed.
+
+To set it up, put a long random text in Netlify as `BOSTA_WEBHOOK_SECRET`. In Bosta, under Settings > API Integration > Set Up Your Webhook, enter `https://3dprintit-eg.com/api/bosta-webhook`, the key name `Authorization` and the same text as its value.
+
+Booking needs `supabase/migrations/20270101_order_shipments.sql` run once, and the key in Netlify as `BOSTA_API_KEY` ("Read/Write" access; it doesn't need Full Access).
 
 Until the workspace migration is run, only **Internal notes** shows in the production section, with a notice explaining why.
 
@@ -377,7 +390,7 @@ Run it once in the Supabase SQL editor, then reload the admin. Until then, every
 | Area | Functions |
 |---|---|
 | Orders | `admin-orders-list`, `admin-orders-get` (with history), `admin-orders-update` (`{orderId, patch, expectedUpdatedAt}` → 409 `CONFLICT` if changed), `admin-orders-bulk-update`, `admin-orders-delete` (admin only: `?id=` for one, a `{ ids }` body for up to 200, `?all=true` for every order) |
-| Bosta booking | `admin-order-shipment` (`GET` for viewers; `POST` with `book`, `check`, `clear` or `label` for managers and admins) |
+| Bosta booking | `admin-order-shipment` (`GET` for viewers; `POST` with `book`, `check`, `clear` or `label` for managers and admins), `bosta-webhook` (called by Bosta, checked by `BOSTA_WEBHOOK_SECRET`) |
 | Products | `admin-products-list`, `admin-products-upsert`, `admin-products-patch` (inline edits), `admin-products-bulk`, `admin-products-duplicate`, `admin-products-delete`, `admin-products-reorder` |
 | Photos | `admin-product-images-upload`, `-reorder`, `-delete`, `-set-color`, `-set-option` |
 | Product colours | `admin-product-colors-upsert` (with "save to library"), `-reorder`, `-delete` |

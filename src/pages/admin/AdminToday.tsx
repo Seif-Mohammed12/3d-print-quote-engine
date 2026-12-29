@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
 import { EmptyState, ErrorState, Panel, SkeletonRows, Stat, StatusBadge } from "@/components/admin/ui";
 import { useAdminOrders, useOrderMutations } from "@/lib/admin/use-orders";
 import { useAdminPermissions } from "@/lib/admin/roles";
 import { formatDueDate, formatOrderDate, isOverdue, orderTotal, shippingLabel, todayISO, type AdminOrder } from "@/lib/admin/orders";
+import { fetchShipmentProblems } from "@/lib/admin/shipments";
 import { ORDER_STATUSES, OPEN_STATUSES, STATUS_LABEL, STATUS_TONE } from "@/lib/admin/status";
 import { formatEGP } from "@/lib/catalog-format";
 import type { OrderStatus } from "@/lib/orders-api";
@@ -47,7 +49,7 @@ function AttentionRow({ order, reason }: { order: AdminOrder; reason: string }) 
             {order.order_code}
           </Link>
           <StatusBadge status={order.status} />
-          <span className={cn("text-xs", reason.startsWith("Overdue") ? "font-semibold text-destructive" : "text-muted-foreground")}>{reason}</span>
+          <span className={cn("text-xs", /^(Overdue|Bosta)/.test(reason) ? "font-semibold text-destructive" : "text-muted-foreground")}>{reason}</span>
         </div>
         <p className="mt-0.5 truncate text-muted-foreground">
           <span dir="auto">{order.customer_name}</span> · {shippingLabel(order)} · <span className="num">{formatEGP(orderTotal(order))}</span>
@@ -69,6 +71,8 @@ function AttentionRow({ order, reason }: { order: AdminOrder; reason: string }) 
 
 export default function AdminToday() {
   const { data, isPending, error, refetch, isRefetching } = useAdminOrders();
+  // Extra to the page: if it fails or isn't set up, the rest still works.
+  const problems = useQuery({ queryKey: ["admin-shipment-problems"], queryFn: fetchShipmentProblems, retry: false, refetchOnWindowFocus: true });
   const [showAll, setShowAll] = useState(false);
   const orders = useMemo(() => data?.orders ?? [], [data]);
   const today = todayISO();
@@ -77,12 +81,14 @@ export default function AdminToday() {
     const items: Array<{ order: AdminOrder; reason: string; rank: number }> = [];
     for (const o of orders) {
       if (o.status === "completed" || o.status === "cancelled") continue;
-      if (isOverdue(o, today)) items.push({ order: o, reason: `Overdue since ${formatDueDate(o.due_date!)}`, rank: 0 });
+      const parcel = problems.data?.problems.find((p) => p.orderId === o.id);
+      if (parcel) items.push({ order: o, reason: `Bosta: ${parcel.problem}`, rank: -1 });
+      else if (isOverdue(o, today)) items.push({ order: o, reason: `Overdue since ${formatDueDate(o.due_date!)}`, rank: 0 });
       else if (o.due_date === today) items.push({ order: o, reason: "Due today", rank: 1 });
       else if (o.status === "pending") items.push({ order: o, reason: `Waiting for confirmation since ${formatOrderDate(o.created_at, true)}`, rank: 2 });
     }
     return items.sort((a, b) => a.rank - b.rank || a.order.created_at.localeCompare(b.order.created_at));
-  }, [orders, today]);
+  }, [orders, today, problems.data]);
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(ORDER_STATUSES.map((s) => [s, 0])) as Record<OrderStatus, number>;
@@ -105,7 +111,7 @@ export default function AdminToday() {
       title="Today"
       description={now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
       actions={
-        <button type="button" className="adm-btn" onClick={() => refetch()} disabled={isRefetching}>
+        <button type="button" className="adm-btn" onClick={() => { void refetch(); void problems.refetch(); }} disabled={isRefetching}>
           <RefreshCw className={cn("h-4 w-4", isRefetching && "animate-spin")} aria-hidden="true" /> Refresh
         </button>
       }

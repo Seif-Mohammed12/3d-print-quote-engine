@@ -10,6 +10,8 @@ export type TrackedOrder = {
   reached: Partial<Record<OrderStatus, string>>;
   items: Array<{ name: string; qty: number; primaryColor: string | null; secondaryColor: string | null }>;
   delivery: "pickup" | "bosta" | "aramex" | null;
+  /** With Bosta. `stage` is null until Bosta has picked it up. */
+  parcel: { trackingNumber: string; stage: "moving" | "out" | "delivered" | "retry" | "contact" | null } | null;
   paymentMethod: string | null;
   total: number | null;
   shipping: number | null;
@@ -34,6 +36,29 @@ export async function trackOrder(orderCode: string, email: string): Promise<Trac
 
 /** The stages a customer sees, in order. */
 export const TRACK_STAGES: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "completed"];
+
+/** Bosta's own page for a parcel. */
+export const bostaTrackingUrl = (trackingNumber: string) =>
+  `https://bosta.co/en-eg/tracking-shipments?shipment-number=${encodeURIComponent(trackingNumber)}`;
+
+/** Where the parcel is, in words, or "" when there's nothing to add. */
+export function parcelNews(order: Pick<TrackedOrder, "parcel" | "status">): string {
+  if (order.status === "completed" && order.parcel?.stage !== "contact") return "";
+  switch (order.parcel?.stage) {
+    case "moving":
+      return "Bosta has your parcel and it's on its way.";
+    case "out":
+      return "Your parcel is out for delivery. Keep your phone on, the courier may call.";
+    case "delivered":
+      return "Bosta says your parcel was delivered.";
+    case "retry":
+      return "Bosta couldn't deliver your parcel yet. Keep your phone on, or message us on WhatsApp so we can help.";
+    case "contact":
+      return "There's a problem with your parcel. Message us on WhatsApp and we'll sort it out.";
+    default:
+      return "";
+  }
+}
 
 export function stageLabel(status: OrderStatus, order: Pick<TrackedOrder, "delivery">) {
   const labels: Record<OrderStatus, string> = {
@@ -64,7 +89,7 @@ export function nextStep(order: TrackedOrder): string {
     case "processing":
       return `We're printing your order.${rest}`;
     case "shipped":
-      return pickup ? `Your order is ready. Message us to arrange pickup.${rest}` : "Your order has left the studio.";
+      return pickup ? `Your order is ready. Message us to arrange pickup.${rest}` : parcelNews(order) || "Your order has left the studio.";
     case "completed":
       return "Your order is complete. Thank you.";
     case "cancelled":

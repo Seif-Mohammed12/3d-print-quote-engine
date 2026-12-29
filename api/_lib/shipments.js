@@ -4,6 +4,7 @@
 import { json } from "./http.js";
 import { isMissingSchema, setupRequired } from "./schema.js";
 import { findGovernorate } from "../../shared/bosta.js";
+import { stateLabel } from "./bosta-tracking.js";
 import { PARCEL_SIZES } from "../../shared/parcel-sizes.js";
 
 export const SHIPMENTS_MIGRATION = "supabase/migrations/20270101_order_shipments.sql";
@@ -38,6 +39,10 @@ export function publicShipment(row, now = Date.now()) {
     district: row.district_name,
     error: row.last_error,
     bookedAt: row.booked_at,
+    progress: stateLabel(row.bosta_state),
+    progressAt: row.bosta_state_at ?? null,
+    problem: row.problem_reason ?? null,
+    tries: row.attempts_made ?? null,
   };
 }
 
@@ -78,6 +83,20 @@ export async function readShipment(db, orderId) {
   return data;
 }
 
+/** Booked parcels Bosta reports trouble with, on orders that are still open. */
+export async function shipmentProblems(db) {
+  const { data, error } = await db
+    .from("order_shipments")
+    .select("order_id, problem_reason, bosta_state, bosta_state_at, orders!inner(status)")
+    .eq("state", "booked")
+    .not("problem_reason", "is", null)
+    .in("orders.status", ["confirmed", "processing", "shipped"])
+    .order("bosta_state_at", { ascending: true })
+    .limit(100);
+  if (error) throw Object.assign(new Error(error.message), { code: error.code });
+  return (data || []).map((r) => ({ orderId: r.order_id, problem: r.problem_reason, progress: stateLabel(r.bosta_state), at: r.bosta_state_at }));
+}
+
 export function shipmentError(err) {
   if (isMissingSchema(err)) return setupRequired("Bosta booking", SHIPMENTS_MIGRATION);
   console.error("order shipment failed:", err?.message);
@@ -98,9 +117,12 @@ async function moveRow(db, row, patch) {
   return data;
 }
 
+/** A new booking starts without the old one's news. */
+const NO_PROGRESS = { bosta_state: null, bosta_state_at: null, problem_code: null, problem_reason: null, attempts_made: null };
+
 async function claim(db, order, fields) {
   const existing = await readShipment(db, order.id);
-  const start = { ...fields, state: "booking", last_error: null, tracking_number: null, bosta_id: null, booked_at: null };
+  const start = { ...fields, state: "booking", last_error: null, tracking_number: null, bosta_id: null, booked_at: null, ...NO_PROGRESS };
   if (!existing) {
     const { data, error } = await db
       .from("order_shipments")
@@ -184,7 +206,7 @@ export async function clearShipment({ db, body, orderId }) {
   if (!["booked", "unsure"].includes(waiting(row))) return conflict("There's no booking to remove.", row);
   // A tracking number typed or seen elsewhere means the page was out of date.
   if ((body.trackingNumber ?? null) !== row.tracking_number) return conflict("This booking changed a moment ago. Check it below.", row);
-  const saved = await moveRow(db, row, { state: "cleared", tracking_number: null, bosta_id: null, booked_at: null, last_error: null });
+  const saved = await moveRow(db, row, { state: "cleared", tracking_number: null, bosta_id: null, booked_at: null, last_error: null, ...NO_PROGRESS });
   if (!saved) return conflict("This booking changed a moment ago. Check it below.", await readShipment(db, orderId));
   return json(200, { shipment: null });
 }
