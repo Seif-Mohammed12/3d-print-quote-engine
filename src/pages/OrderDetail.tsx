@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/Layout";
+import { RowsLoading } from "@/components/Loading";
 import SectionHeading from "@/components/SectionHeading";
 import CancelOrderDialog from "@/components/CancelOrderDialog";
 import { supabase } from "@/lib/supabase";
@@ -129,7 +130,7 @@ export default function OrderDetail() {
             </button>
           </div>
 
-          {isLoading ? <p className="text-sm text-muted-foreground">Loading order...</p> : null}
+          {isLoading ? <RowsLoading rows={3} label="Loading order" /> : null}
           {error ? <p className="text-sm text-destructive">{(error as Error).message}</p> : null}
 
           {data ? (

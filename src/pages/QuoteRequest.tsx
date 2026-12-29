@@ -290,6 +290,7 @@ export default function QuoteRequest() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
+                  aria-busy={isSubmitting}
                   className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-semibold transition-all disabled:opacity-50"
                 >
                   {isSubmitting ? "Sending..." : "Send request"}

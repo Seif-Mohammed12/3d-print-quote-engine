@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { PrintMark } from "@/components/Loading";
 import Layout from "@/components/Layout";
 import { supabase } from "@/lib/supabase";
 import { takeAuthReturn } from "@/lib/auth-return";
@@ -61,6 +62,7 @@ export default function AuthCallback() {
       <section className="section-padding">
         <div className="container mx-auto max-w-xl">
           <div className="panel p-8 text-center">
+            <PrintMark className="mx-auto mb-6" />
             <h1 className="font-heading text-2xl font-bold text-foreground">Signing you in...</h1>
             <p className="text-sm text-muted-foreground mt-2">Please wait while we finish authentication.</p>
           </div>

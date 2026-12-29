@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
+import { PhotoLoading } from "@/components/Loading";
+import ProductLink from "@/components/catalog/ProductLink";
 import ProductPhoto from "@/components/catalog/ProductPhoto";
 import { useProducts } from "@/hooks/use-brand-products";
-import { catalogueNo, productHref } from "@/lib/catalog-format";
+import { catalogueNo } from "@/lib/catalog-format";
 
 const Gallery = () => {
   const { data: products, isPending } = useProducts();
@@ -31,10 +32,10 @@ const Gallery = () => {
       <section className="frame mb-20 mt-8 md:mb-28 md:mt-12" aria-busy={isPending}>
         <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
           {isPending
-            ? Array.from({ length: 8 }).map((_, i) => <li key={i} className="aspect-[4/3] animate-pulse bg-card" aria-hidden="true" />)
+            ? Array.from({ length: 8 }).map((_, i) => <li key={i} aria-hidden="true"><PhotoLoading delay={i * 0.2} /></li>)
             : frames.map((frame) => (
                 <li key={frame.key}>
-                  <Link to={productHref(frame.product)} className="group relative block overflow-hidden bg-black">
+                  <ProductLink product={frame.product} className="group relative block overflow-hidden bg-black">
                     <ProductPhoto
                       src={frame.src}
                       alt={`${frame.product.name}, photo ${frame.i + 1}`}
@@ -44,7 +45,7 @@ const Gallery = () => {
                     <span className="block bg-background px-2 py-1.5 text-xs leading-snug">
                       <span className="text-muted-foreground">{catalogueNo(products, frame.product.id)}</span> {frame.product.name}
                     </span>
-                  </Link>
+                  </ProductLink>
                 </li>
               ))}
         </ul>

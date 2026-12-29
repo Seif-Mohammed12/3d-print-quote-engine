@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PrintMark } from "@/components/Loading";
 import { loadQuoterScript, QUOTER_KEY, resetQuoterScript, type QuoterOrderDetail } from "@/lib/print-quoter";
 
 const READY_TIMEOUT_MS = 25_000;
@@ -97,8 +98,9 @@ const InstantQuoter = () => {
         </div>
 
         {status === "loading" ? (
-          <div role="status" className="relative flex min-h-[600px] items-center justify-center border border-border bg-card p-6">
-            <p className="animate-pulse text-muted-foreground">Loading the price calculator…</p>
+          <div role="status" className="relative flex min-h-[600px] flex-col items-center justify-center gap-6 border border-border bg-card p-6">
+            <PrintMark />
+            <p className="text-muted-foreground">Loading the price calculator…</p>
           </div>
         ) : null}
 

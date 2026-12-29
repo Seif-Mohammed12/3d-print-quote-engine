@@ -2,10 +2,12 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Layout from "@/components/Layout";
+import { LineLoading, SleeveLoading } from "@/components/Loading";
+import ProductLink from "@/components/catalog/ProductLink";
 import Sleeve from "@/components/catalog/Sleeve";
 import CatalogueRow from "@/components/catalog/CatalogueRow";
 import { useProducts } from "@/hooks/use-brand-products";
-import { catalogueNo, effectivePrice, firstColorHex, formatEGP, productCategoryLabel, productHref } from "@/lib/catalog-format";
+import { catalogueNo, effectivePrice, firstColorHex, formatEGP, productCategoryLabel } from "@/lib/catalog-format";
 
 const commissions = [
   { to: "/quote", title: "Have an STL?", body: "Upload it and get a price in about a minute." },
@@ -93,13 +95,14 @@ const Home = () => {
             {isPending
               ? Array.from({ length: 3 }).map((_, i) => (
                   <li key={i} className="w-[86%] flex-none md:w-auto" aria-hidden="true">
-                    <div className="aspect-[3/2] animate-pulse bg-card" />
-                    <div className="mt-3 h-5 w-2/3 animate-pulse bg-card" />
+                    <SleeveLoading delay={i * 0.3} />
+                    <LineLoading className="mt-3 h-5 w-2/3" />
+                    <LineLoading className="mt-2 h-4 w-1/3" />
                   </li>
                 ))
               : shelf.map((product, idx) => (
                   <li key={product.id} className="w-[86%] flex-none snap-start md:w-auto">
-                    <Link to={productHref(product)} className="group block">
+                    <ProductLink product={product} className="group block">
                       <Sleeve
                         src={product.images[0]}
                         alt=""
@@ -115,7 +118,7 @@ const Home = () => {
                         <span className="shrink-0 text-[15px] text-muted-foreground">{formatEGP(effectivePrice(product))}</span>
                       </span>
                       <span className="mt-0.5 block text-sm text-muted-foreground">{productCategoryLabel(product)}</span>
-                    </Link>
+                    </ProductLink>
                   </li>
                 ))}
           </ul>

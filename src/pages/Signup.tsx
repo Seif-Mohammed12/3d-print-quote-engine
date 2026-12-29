@@ -151,6 +151,7 @@ export default function Signup() {
               <button
                 type="submit"
                 disabled={loading}
+                aria-busy={loading}
                 className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
                 {loading ? "Creating account..." : "Create account"}

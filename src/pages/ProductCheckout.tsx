@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import Layout from "@/components/Layout";
+import { RowsLoading } from "@/components/Loading";
 import SectionHeading from "@/components/SectionHeading";
 import CheckoutAuthPrompt from "@/components/CheckoutAuthPrompt";
 import { toast } from "sonner";
@@ -254,6 +255,7 @@ export default function ProductCheckout() {
         <section className="section-padding">
           <div className="container mx-auto max-w-3xl">
             <SectionHeading title="Checkout" subtitle="Loading your order…" />
+            <RowsLoading rows={2} label="Loading your order" />
           </div>
         </section>
       </Layout>
@@ -769,6 +771,7 @@ export default function ProductCheckout() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
+                  aria-busy={isSubmitting}
                   className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-semibold transition-all disabled:opacity-50"
                 >
                   {isSubmitting ? "Placing order..." : "Place order"}

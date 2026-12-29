@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
+import { RowsLoading } from "@/components/Loading";
 import SectionHeading from "@/components/SectionHeading";
 import CancelOrderDialog from "@/components/CancelOrderDialog";
 import { cancelMyOrder, CUSTOMER_CANCELLABLE_STATUSES, listMyOrders } from "@/lib/orders-api";
@@ -73,7 +74,7 @@ export default function Orders() {
         <div className="container mx-auto max-w-6xl space-y-6">
           <SectionHeading title="Order History" subtitle="Track all your previous and current orders with live status updates." />
 
-          {isLoading ? <p className="text-sm text-muted-foreground">Loading orders...</p> : null}
+          {isLoading ? <RowsLoading label="Loading orders" /> : null}
           {error ? <p className="text-sm text-destructive">{(error as Error).message}</p> : null}
 
           {!isLoading && orders.length === 0 ? (

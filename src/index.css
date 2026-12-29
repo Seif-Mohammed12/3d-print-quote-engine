@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..800&family=Noto+Sans+Arabic:wght@400..700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -251,6 +249,196 @@
   animation: spine-wipe 520ms var(--ease-out-expo) both;
 }
 
+/*
+  Waiting looks like printing: layers build from the bottom up behind a small ink print head.
+  Without motion, the finished layers simply stay still.
+*/
+@keyframes print-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  82%,
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes print-head-up {
+  from {
+    transform: translateY(0);
+  }
+  82% {
+    transform: translateY(-100%);
+    opacity: 1;
+  }
+  90%,
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+@keyframes print-head-across {
+  to {
+    transform: translateX(calc(100% - 12px));
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.print-layers {
+  animation: print-up 2.6s steps(20) calc(var(--print-delay, 0s) + var(--printed, 0s)) infinite backwards;
+}
+.print-texture {
+  display: block;
+  background: repeating-linear-gradient(to top, hsl(var(--secondary)) 0 5px, hsl(var(--border)) 5px 6px);
+}
+.print-bed {
+  position: relative;
+  overflow: hidden;
+  background: hsl(var(--card));
+}
+.print-bed > * {
+  position: absolute;
+  inset: 0;
+}
+.print-head {
+  position: absolute;
+  inset: 0;
+  border-bottom: 1px solid hsl(var(--rule));
+  animation: print-head-up 2.6s steps(20) calc(var(--print-delay, 0s) + var(--printed, 0s)) infinite backwards;
+}
+.print-head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(hsl(var(--ink)), hsl(var(--ink))) no-repeat left / 12px 100%;
+  animation: print-head-across 420ms ease-in-out infinite alternate;
+}
+
+.print-mark {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 84px;
+}
+.print-mark img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.print-mark img:first-child {
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+.print-mark .print-head {
+  inset: 0 -14px;
+}
+.print-mark .print-head::after {
+  background-image: linear-gradient(hsl(var(--foreground)), hsl(var(--foreground)));
+}
+
+/* First load. Nothing shows for a moment, so a quick visit never flashes a loading screen. */
+.boot {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: appear 240ms ease-out calc(200ms + var(--printed, 0s)) backwards;
+}
+.slow-note {
+  height: 0;
+  margin: 0;
+  transform: translateY(28px);
+  color: hsl(var(--muted-foreground));
+  font-size: 15px;
+  animation: appear 300ms ease-out calc(6s + var(--printed, 0s)) backwards;
+}
+
+/* A photo that took a moment to arrive is printed over whatever stood in for it */
+.print-in {
+  animation: print-in 700ms var(--ease-out-expo) backwards;
+}
+@keyframes print-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.page-in {
+  animation: appear 220ms ease-out;
+}
+
+@keyframes page-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+.page-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  transform: scaleX(0.92);
+  transform-origin: left;
+  background: hsl(var(--ink));
+  animation: page-progress 6s var(--ease-out-expo) 150ms backwards;
+}
+/* The first load has its own screen */
+#root:has(.boot) .page-progress {
+  display: none;
+}
+
+/* A button that is busy sending something */
+@keyframes busy-line {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+button[type="submit"][aria-busy="true"] {
+  position: relative;
+  overflow: hidden;
+  opacity: 0.85;
+}
+button[type="submit"][aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: hsl(var(--ink));
+  animation: busy-line 1.1s ease-in-out infinite;
+}
+
+/* Opening a product: its photo grows into the product page (page-transition.ts) */
+.opening-product .main-photo [data-photo] {
+  view-transition-name: product-photo;
+}
+.opening-product .site-nav {
+  view-transition-name: site-nav;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+::view-transition-group(product-photo) {
+  animation-duration: 460ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -259,5 +447,8 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .print-head {
+    display: none;
   }
 }
