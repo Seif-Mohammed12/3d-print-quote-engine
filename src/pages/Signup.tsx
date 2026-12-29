@@ -4,6 +4,7 @@ import Layout from "@/components/Layout";
 import { useAuth } from "@/lib/auth-context";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { rememberAuthReturn } from "@/lib/auth-return";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -161,6 +162,7 @@ export default function Signup() {
                 type="button"
                 className="w-full rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary inline-flex items-center justify-center gap-2"
                 onClick={async () => {
+                  rememberAuthReturn(nextPath);
                   const result = await signInWithProvider("google");
                   if (result.error) setError(result.error);
                 }}
@@ -176,7 +178,7 @@ export default function Signup() {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Already have an account? <Link to="/login" className="text-primary hover:underline">Sign in</Link>
+              Already have an account? <Link to="/login" state={location.state} className="text-primary hover:underline">Sign in</Link>
             </p>
           </div>
         </div>

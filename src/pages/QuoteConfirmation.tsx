@@ -3,11 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Layout from "@/components/Layout";
 import SectionHeading from "@/components/SectionHeading";
+import { sessionStore } from "@/lib/storage";
 
 export default function QuoteConfirmation() {
   const navigate = useNavigate();
   const request = useMemo(() => {
-    const raw = sessionStorage.getItem("lastQuoteRequest");
+    const raw = sessionStore.getItem("lastQuoteRequest");
     if (!raw) return null;
     try {
       return JSON.parse(raw);

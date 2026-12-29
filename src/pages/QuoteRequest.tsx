@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { createOrderRecord } from "@/lib/orders-api";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { sessionStore } from "@/lib/storage";
 
 type QuoteRequestState = {
   fileName: string;
@@ -155,7 +156,7 @@ export default function QuoteRequest() {
         return;
       }
 
-      sessionStorage.setItem("lastQuoteRequest", JSON.stringify({
+      sessionStore.setItem("lastQuoteRequest", JSON.stringify({
         ...payloadWithOrder,
         requestId: result.data.requestId || persistedOrder?.order_code,
       }));

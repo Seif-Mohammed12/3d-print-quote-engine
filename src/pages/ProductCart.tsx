@@ -53,7 +53,6 @@ export default function ProductCart() {
                 <button
                   type="button"
                   onClick={() => {
-                    sessionStorage.setItem("productCartCheckout", "true");
                     navigate("/product-checkout");
                   }}
                   className="btn-primary mt-5 w-full"

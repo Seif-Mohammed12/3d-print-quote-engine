@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
+import { localStore } from "@/lib/storage";
 
 const COOKIE_CONSENT_KEY = "cookie-consent:v1";
 
@@ -10,7 +11,7 @@ export default function CookieConsentBanner() {
   const bannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const stored = localStorage.getItem(COOKIE_CONSENT_KEY);
+    const stored = localStore.getItem(COOKIE_CONSENT_KEY);
     if (!stored) {
       setVisible(true);
     }
@@ -31,7 +32,7 @@ export default function CookieConsentBanner() {
   }, [visible]);
 
   function saveChoice(choice: ConsentChoice) {
-    localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ choice, at: new Date().toISOString() }));
+    localStore.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ choice, at: new Date().toISOString() }));
     setVisible(false);
   }
 

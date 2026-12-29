@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import Layout from "@/components/Layout";
 import SectionHeading from "@/components/SectionHeading";
@@ -22,6 +22,8 @@ import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { DepositNotice } from "@/components/DepositPanel";
 import { PAYMENT_METHODS, depositFor } from "../../shared/order-deposit.js";
+import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
+import { sessionStore } from "@/lib/storage";
 
 type CheckoutMode = "loading" | "single" | "cart" | "empty";
 
@@ -39,6 +41,11 @@ type CartLineResolved = {
 
 export default function ProductCheckout() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  // The address decides what is being bought, so refresh, Back and signing in can't change it.
+  const buyNow = searchParams.get("mode") === "buy-now";
+  const returnTo = `${location.pathname}${location.search}`;
   const { clearProductCart, productCart } = useCart();
   const { user } = useAuth();
   const [guestMode, setGuestMode] = useState(false);
@@ -60,34 +67,22 @@ export default function ProductCheckout() {
   });
 
   useEffect(() => {
-    const cartFlag = sessionStorage.getItem("productCartCheckout") === "true";
-    sessionStorage.removeItem("productCartCheckout");
-
-    if (cartFlag && productCart.length > 0) {
-      setCheckoutMode("cart");
+    if (!buyNow) {
+      setCheckoutMode(productCart.length > 0 ? "cart" : "empty");
       return;
     }
 
-    const raw = sessionStorage.getItem("productOrderDraft");
-    if (raw) {
-      try {
-        setDraft(JSON.parse(raw) as ProductOrderDraft);
-        setCheckoutMode("single");
-        return;
-      } catch {
-        // fall through
-      }
+    const raw = sessionStore.getItem("productOrderDraft");
+    try {
+      const saved = raw ? (JSON.parse(raw) as ProductOrderDraft) : null;
+      setDraft(saved);
+      setCheckoutMode(saved ? "single" : "empty");
+    } catch {
+      setCheckoutMode("empty");
     }
-
-    if (productCart.length > 0) {
-      setCheckoutMode("cart");
-      return;
-    }
-
-    setCheckoutMode("empty");
-    // Intentionally read `productCart` once on entry (modal sets session flag, then navigates here).
+    // Intentionally reads `productCart` only on entry; an emptied cart is handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [buyNow]);
 
   useEffect(() => {
     let cancelled = false;
@@ -315,8 +310,8 @@ export default function ProductCheckout() {
             <CheckoutAuthPrompt
               title="Continue to checkout"
               subtitle="Sign in to track this order in your account, or continue as guest and still receive confirmation emails."
-              onLogin={() => navigate("/login", { state: { from: "/product-checkout" } })}
-              onSignup={() => navigate("/signup", { state: { from: "/product-checkout" } })}
+              onLogin={() => navigate("/login", { state: { from: returnTo } })}
+              onSignup={() => navigate("/signup", { state: { from: returnTo } })}
               onContinueGuest={() => setGuestMode(true)}
             />
           </div>
@@ -448,15 +443,16 @@ export default function ProductCheckout() {
         orderCode: persistedOrder?.order_code,
       };
 
-      sessionStorage.setItem("lastProductOrder", JSON.stringify(payloadWithOrder));
-      sessionStorage.removeItem("productOrderDraft");
+      sessionStore.setItem("lastProductOrder", JSON.stringify(payloadWithOrder));
       toast.success(
         created?.emailSent === false
           ? "Order placed. We couldn't email you, so keep this page open to pay the deposit."
           : "Order placed. Pay the deposit to confirm it."
       );
       navigate("/product-order-confirmation", { replace: true });
-      clearProductCart();
+      // Buy now leaves whatever else is in the cart alone.
+      if (checkoutMode === "cart") clearProductCart();
+      else sessionStore.removeItem("productOrderDraft");
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : "Failed to place order");
     } finally {
@@ -756,13 +752,13 @@ export default function ProductCheckout() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Shipping</span>
-                    <span className="text-foreground">{shippingCost.toFixed(0)} EGP</span>
+                    <span className="text-foreground">{deliveryCostNote(shipping, shippingCost) || `${shippingCost.toFixed(0)} EGP`}</span>
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center">
-                  <span className="text-lg font-semibold text-foreground">Total</span>
-                  <p className="text-3xl font-heading font-bold">{total.toFixed(0)} EGP</p>
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-lg font-semibold leading-tight text-foreground">{totalLabel(shipping, shippingCost)}</span>
+                  <p className="shrink-0 whitespace-nowrap text-3xl font-heading font-bold">{total.toFixed(0)} EGP</p>
                 </div>
 
                 <div className="space-y-2 text-sm">
@@ -771,7 +767,7 @@ export default function ProductCheckout() {
                     <span>{deposit.amount.toFixed(0)} EGP</span>
                   </div>
                   <div className="flex justify-between gap-3 text-muted-foreground">
-                    <span>Due before shipping or at pickup</span>
+                    <span>{shipping === "aramex" ? "Due before shipping, plus delivery" : "Due at pickup"}</span>
                     <span className="shrink-0">{deposit.balance.toFixed(0)} EGP</span>
                   </div>
                 </div>

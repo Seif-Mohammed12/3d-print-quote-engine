@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { supabase } from "@/lib/supabase";
+import { takeAuthReturn } from "@/lib/auth-return";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export default function AuthCallback() {
       }
 
       if (user?.id) {
+        const returnTo = takeAuthReturn();
         await supabase?.from("customer_profiles").upsert({
           id: user.id,
           full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
@@ -42,7 +44,7 @@ export default function AuthCallback() {
           .maybeSingle();
 
         if (!cancelled) {
-          navigate(adminData?.id ? "/admin" : "/account", { replace: true });
+          navigate(returnTo || (adminData?.id ? "/admin" : "/account"), { replace: true });
           return;
         }
       }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Layout from "@/components/Layout";
 import { toast } from "sonner";
+import { sessionStore } from "@/lib/storage";
 
 const fieldClass =
   "w-full min-h-12 border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none";
@@ -11,7 +12,7 @@ const Contact = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const prefill = sessionStorage.getItem("contactMessage");
+    const prefill = sessionStore.getItem("contactMessage");
     if (prefill) {
       setForm((prev) => ({ ...prev, message: prefill }));
     }
@@ -40,7 +41,7 @@ const Contact = () => {
 
       toast.success("Message sent. We'll get back to you soon.");
       setForm({ name: "", email: "", message: "" });
-      sessionStorage.removeItem("contactMessage");
+      sessionStore.removeItem("contactMessage");
     } catch {
       setError("We couldn't reach the server. Check your connection.");
     } finally {

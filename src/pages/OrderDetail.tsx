@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { cancelMyOrder, CUSTOMER_CANCELLABLE_STATUSES } from "@/lib/orders-api";
 import { toast } from "sonner";
 import { NON_REFUNDABLE, paymentMethodLabel } from "../../shared/order-deposit.js";
+import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
 
 function MetadataRow({ label, value }: { label: string; value?: string | number | null }) {
   if (value === undefined || value === null || value === "") return null;
@@ -220,8 +221,8 @@ export default function OrderDetail() {
                   <div className="panel p-6 space-y-2">
                     <h3 className="font-heading text-lg font-semibold text-foreground">Totals</h3>
                     <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">{Number(totals.subtotal || 0).toFixed(0)} EGP</span></div>
-                    <div className="flex justify-between text-sm"><span className="text-muted-foreground">Shipping</span><span className="text-foreground">{Number(totals.shipping || 0).toFixed(0)} EGP</span></div>
-                    <div className="flex justify-between text-base font-semibold"><span className="text-foreground">Total</span><span className="text-primary">{Number(totals.total || 0).toFixed(0)} EGP</span></div>
+                    <div className="flex justify-between text-sm"><span className="text-muted-foreground">Shipping</span><span className="text-foreground">{deliveryCostNote(shipping?.method, totals.shipping) || `${Number(totals.shipping || 0).toFixed(0)} EGP`}</span></div>
+                    <div className="flex justify-between text-base font-semibold"><span className="text-foreground">{totalLabel(shipping?.method, totals.shipping)}</span><span className="text-primary">{Number(totals.total || 0).toFixed(0)} EGP</span></div>
                   </div>
                 )}
 

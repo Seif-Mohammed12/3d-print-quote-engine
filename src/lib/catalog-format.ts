@@ -38,7 +38,7 @@ export function productHref(product: Pick<Product, "id" | "slug">) {
 /**
  * The photos to show for a chosen colour. Only single-colour products switch: their photos can be
  * tagged with the colour they show. The chosen colour's photos come first, then general (untagged)
- * shots. A colour with no photos of its own shows the general shots, or everything if there are none.
+ * shots, then the other colours, so every photo can still be looked at.
  */
 export function imagesForColor(product: Pick<Product, "images" | "imageColorIds" | "secondaryColors">, colorId: string | undefined) {
   const images = product.images || [];
@@ -46,8 +46,36 @@ export function imagesForColor(product: Pick<Product, "images" | "imageColorIds"
   if (!colorId || !tags || tags.length !== images.length || product.secondaryColors.length > 0) return images;
   const own = images.filter((_, i) => tags[i] === colorId);
   const general = images.filter((_, i) => !tags[i]);
-  if (own.length) return [...own, ...general];
-  return general.length ? general : images;
+  const others = images.filter((_, i) => tags[i] && tags[i] !== colorId);
+  return [...own, ...general, ...others];
+}
+
+/**
+ * Says so when the photo isn't known to show the chosen colour, or "". An untagged photo might show
+ * it, so the note only says "may".
+ */
+export function photoColourNote(
+  product: Pick<Product, "images" | "imageColorIds" | "primaryColors" | "secondaryColors">,
+  image: string | undefined,
+  primaryId: string,
+  secondaryId = ""
+) {
+  const chosen = product.primaryColors.find((c) => c.id === primaryId);
+  if (!image || !chosen) return "";
+  const accent = product.secondaryColors.find((c) => c.id === secondaryId);
+  const yours = accent ? `${chosen.name} with a ${accent.name} accent` : chosen.name;
+  // Tags only mean something on single-colour products; see imagesForColor.
+  const tag = product.secondaryColors.length ? null : product.imageColorIds?.[product.images.indexOf(image)];
+  if (tag === primaryId) return "";
+  const shown = tag ? product.primaryColors.find((c) => c.id === tag)?.name || "another colour" : "";
+  return `${shown ? `Photo shows ${shown}` : "Photo may show another colour"}. Yours will be printed in ${yours}.`;
+}
+
+/** Start on the colour the first photo shows, when it is tagged and in stock. */
+export function startingColorId(product: Pick<Product, "primaryColors" | "secondaryColors" | "imageColorIds">) {
+  const tag = product.secondaryColors.length ? null : product.imageColorIds?.[0];
+  const shown = tag && product.primaryColors.find((c) => c.id === tag && !c.outOfStock);
+  return shown ? shown.id : firstAvailableColorId(product.primaryColors);
 }
 
 export function firstColorHex(product: Pick<Product, "primaryColors">) {

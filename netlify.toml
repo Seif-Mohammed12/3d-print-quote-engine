@@ -32,6 +32,13 @@
   to = "/.netlify/functions/:splat"
   status = 200
 
+# A page file from an older version of the site is really gone. Without this the rule below answers
+# with the home page, which the browser then fails to run as code. Existing files are not affected.
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
+
 # SPA: client-side routes (refresh / deep links) — must be after /api/*
 [[redirects]]
   from = "/*"

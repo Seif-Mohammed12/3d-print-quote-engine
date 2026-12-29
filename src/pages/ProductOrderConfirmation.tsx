@@ -6,6 +6,8 @@ import { FileText } from "lucide-react";
 import ReceiptPdfDialog from "@/components/ReceiptPdfDialog";
 import { DepositSteps } from "@/components/DepositPanel";
 import { NON_REFUNDABLE, depositFor, paymentMethodLabel } from "../../shared/order-deposit.js";
+import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
+import { sessionStore } from "@/lib/storage";
 
 export default function ProductOrderConfirmation() {
   const navigate = useNavigate();
@@ -13,7 +15,7 @@ export default function ProductOrderConfirmation() {
   const [receiptPdfUrl, setReceiptPdfUrl] = useState<string | null>(null);
 
   const order = useMemo(() => {
-    const raw = sessionStorage.getItem("lastProductOrder");
+    const raw = sessionStore.getItem("lastProductOrder");
     if (!raw) return null;
     try {
       return JSON.parse(raw);
@@ -80,8 +82,11 @@ export default function ProductOrderConfirmation() {
         items,
         totals: [
           { label: "Subtotal", value: `${Number(order.totals?.subtotal || 0).toFixed(0)} EGP` },
-          { label: "Shipping", value: `${Number(order.totals?.shipping || 0).toFixed(0)} EGP` },
-          { label: "Total", value: `${Number(order.totals?.total || 0).toFixed(0)} EGP` },
+          {
+            label: "Shipping",
+            value: deliveryCostNote(order.shipping?.method, order.totals?.shipping) || `${Number(order.totals?.shipping || 0).toFixed(0)} EGP`,
+          },
+          { label: totalLabel(order.shipping?.method, order.totals?.shipping), value: `${Number(order.totals?.total || 0).toFixed(0)} EGP` },
         ],
         notes: order.customer?.notes || null,
     });
@@ -161,13 +166,14 @@ export default function ProductOrderConfirmation() {
               <div>
                 <span className="text-foreground font-medium">Shipping:</span>{" "}
                 {order.shipping?.method === "pickup" ? "Pickup" : "Aramex"}
+                {order.shipping?.method === "aramex" && deliveryCostNote("aramex", order.totals?.shipping) ? " (cost not included yet)" : ""}
               </div>
               <div>
                 <span className="text-foreground font-medium">Payment:</span>{" "}
                 {paymentMethodLabel(order.payment?.method)}
               </div>
               <div>
-                <span className="text-foreground font-medium">Total:</span>{" "}
+                <span className="text-foreground font-medium">{totalLabel(order.shipping?.method, order.totals?.shipping)}:</span>{" "}
                 {order.totals?.total} EGP
               </div>
             </div>
