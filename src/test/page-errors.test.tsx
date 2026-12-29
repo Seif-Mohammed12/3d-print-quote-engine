@@ -133,11 +133,12 @@ describe("delivery in order emails", () => {
     expect(buildCustomerOrderHtml(paid as never)).toContain("Delivery can cost more for some orders");
     expect(buildCustomerOrderHtml(order("pickup") as never)).not.toContain("can cost more");
   });
-  it("never calls Aramex free", () => {
+  it("never calls an older delivery order free, or names Aramex", () => {
     for (const build of [buildAdminOrderHtml, buildCustomerOrderHtml]) {
       const aramex = build(order("aramex") as never);
       expect(aramex).toContain("Shipping: Not included yet");
       expect(aramex).toContain("Total before delivery: EGP500");
+      expect(aramex).not.toMatch(/aramex/i);
       expect(build(order("pickup") as never)).toContain("Shipping: Free (pickup)");
     }
   });

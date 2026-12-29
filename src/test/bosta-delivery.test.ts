@@ -54,7 +54,7 @@ describe("what the server records", () => {
   });
 
   it("names the courier of new and old orders in the admin", () => {
-    expect(["bosta", "aramex", "pickup"].map((method) => shippingLabel({ shipping: { method } }))).toEqual(["Bosta", "Aramex", "Pickup"]);
+    expect(["bosta", "aramex", "pickup"].map((method) => shippingLabel({ shipping: { method } }))).toEqual(["Bosta", "Bosta", "Pickup"]);
     expect(orderTotal({ totals: { total: 620 } } as never)).toBe(620);
   });
 });

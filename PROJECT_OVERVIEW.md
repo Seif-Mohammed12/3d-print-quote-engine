@@ -7,7 +7,7 @@ Storefront for **3D Print It**, a 3D printing studio in New Cairo, Egypt (since 
 
 - Sells the studio's own designs (grouped by category; the owner will choose the categories later, so don't hardcode category names in copy or docs) and custom prints.
 - Audience: young Egyptians on phones from Instagram/Facebook. English-only UI, Arabic must render (names/addresses).
-- Money: EGP; cash on delivery or InstaPay; **no card payments**. Delivery: free pickup or Aramex (cost confirmed after order, shown as 0 at checkout).
+- Money: EGP; cash on delivery or InstaPay; **no card payments**. Delivery: free pickup or Bosta (120 to 170 EGP by governorate, in the order total; New Valley, North Coast and South Sinai are confirmed after the order).
 - Materials: **PLA and PETG only**, ~48h turnaround. Never claim resin/SLA/ABS/TPU or fine layer specs. No invented testimonials/stats.
 - Contact: WhatsApp +20 109 922 8486, 3d.print.ittt@gmail.com.
 
@@ -36,7 +36,7 @@ npm run seed:supabase
 ## 4b. Order flow (verified in code)
 1. Product page / `QuickAddProductDialog` → `addProductToCart` in `src/lib/cart-context.tsx`. `ProductCartItem` = `{brand, productId, slug, isBundle, bundleItems, qty, primaryColorId, secondaryColorId, ledsEnabled, unitPrice}`; persisted in localStorage `3d-print-product-cart`. Products can have an **LED add-on** (`supportsLeds`, `ledExtraPrice`). The cart context also still holds the legacy STL `cart` (`3d-print-cart`).
 2. `/product-checkout` (`ProductCheckout.tsx`, 795 lines): resolves cart lines against live catalogue, guest-or-login prompt (`CheckoutAuthPrompt`), customer/shipping/payment form.
-3. Submit → `createOrderRecord()` (`src/lib/orders-api.ts`) POSTs `/api/orders-create` with the Bearer token if logged in plus a `guestToken` (localStorage `guest_order_token`). The function (service-role Supabase) inserts `orders` (`order_code` like `PO-YYYYMMDD-XXXX`, `order_type` `product|quote`, status `pending`, `user_id` or `guest_token`, `shipping/payment/totals/metadata` JSON) and `order_items` (`item_data` JSON). An order with neither user nor guest token is rejected. **The server sets the price**: it looks each product up (must be published), computes unit price, names, bundle contents and totals itself (`api/_lib/order-pricing.js`), ignores browser-sent prices, and answers 409 `PRICE_CHANGED` if the total the customer saw differs. Limits: qty 1–50, 30 lines, 32 KB body; shipping `pickup|aramex`, payment `cod|instapay` only. Guest token is 48 random hex chars.
+3. Submit → `createOrderRecord()` (`src/lib/orders-api.ts`) POSTs `/api/orders-create` with the Bearer token if logged in plus a `guestToken` (localStorage `guest_order_token`). The function (service-role Supabase) inserts `orders` (`order_code` like `PO-YYYYMMDD-XXXX`, `order_type` `product|quote`, status `pending`, `user_id` or `guest_token`, `shipping/payment/totals/metadata` JSON) and `order_items` (`item_data` JSON). An order with neither user nor guest token is rejected. **The server sets the price**: it looks each product up (must be published), computes unit price, names, bundle contents and totals itself (`api/_lib/order-pricing.js`), ignores browser-sent prices, and answers 409 `PRICE_CHANGED` if the total the customer saw differs. Limits: qty 1–50, 30 lines, 32 KB body; shipping `pickup|bosta`, payment `cod|instapay` only. Guest token is 48 random hex chars.
 4. `orders-create` then sends the admin and customer emails itself via Resend (`api/_lib/order-email.js`) and returns `emailSent`; a failed email does not fail the order. `/api/send-product-order-email` is a retired no-op. Checkout clears the cart and navigates to `/product-order-confirmation` (PDF receipt via `lib/receipt*.ts`).
 5. Statuses pending → confirmed → processing → shipped → completed | cancelled (`order_status_history`). Customers cancel via `/api/orders-cancel` only while pending/confirmed. After login, `auth-context` calls `claimGuestOrders()` → `/api/orders-claim-guest`.
 
@@ -108,7 +108,7 @@ Categories are data: `product_categories` + `products.category_id`, managed at `
 
 **What moves to Shopify**
 - Catalogue: products, prices, discounts, stock, photos, bundles; categories become collections. Colours become product options/variants (primary and secondary colour).
-- Cart and checkout: Shopify cart via the Storefront API, then redirect to Shopify's hosted checkout. Cash on delivery and InstaPay are set up as manual payment methods. Shipping: free pickup, and Aramex with cost confirmed after the order.
+- Cart and checkout: Shopify cart via the Storefront API, then redirect to Shopify's hosted checkout. Cash on delivery and InstaPay are set up as manual payment methods. Shipping: free pickup, and Bosta with cost confirmed after the order.
 - Orders, customer emails, order status and the product/order admin: all in Shopify admin.
 
 **What stays here**
@@ -129,7 +129,7 @@ Categories are data: `product_categories` + `products.category_id`, managed at `
 - EGP as store currency; Arabic names and addresses in checkout.
 
 **Suggested order of work**
-1. Create the Shopify store, set EGP, manual payment methods, pickup and Aramex shipping; add two or three real products by hand.
+1. Create the Shopify store, set EGP, manual payment methods, pickup and Bosta shipping; add two or three real products by hand.
 2. Add a Storefront API client and an adapter that returns the existing `Product` shape; switch `/products` and product pages to it behind an env flag.
 3. Replace cart and checkout with Shopify cart + checkout redirect; place test orders.
 4. Migrate the full catalogue, then retire the Supabase order/admin code listed above.

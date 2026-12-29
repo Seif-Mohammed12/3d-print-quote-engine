@@ -18,7 +18,7 @@ Last updated: 10 November 2026.
 | **Code**                | GitHub `Seif-Mohammed12/3d-print-quote-engine`, branch `main`                                |
 | **Hosting**             | Netlify (site + server functions), Supabase (database, logins, file storage)                 |
 | **Money**               | Egyptian pounds (EGP). Cash on delivery or InstaPay. No online card payments.                |
-| **Delivery**            | Free pickup in New Cairo, or Aramex (cost confirmed after the order)                         |
+| **Delivery**            | Free pickup in New Cairo, or Bosta (120 to 170 EGP by governorate)                         |
 | **Materials**           | PLA and PETG, printed in about 48 hours                                                      |
 | **Contact**             | WhatsApp / phone +20 109 922 8486 · 3d.print.ittt@gmail.com                                  |
 
@@ -60,7 +60,7 @@ Related documents: [PRODUCT.md](PRODUCT.md) (who it's for, brand voice), [DESIGN
 | `/about`                                                 | About           | The studio's story and how it works                                                                                                                                                                   |
 | `/contact`                                               | Contact         | WhatsApp, phone, email, and a contact form that emails the studio                                                                                                                                     |
 | `/product-cart`                                          | Cart            | Items added from the shop                                                                                                                                                                             |
-| `/product-checkout`                                      | Checkout        | Customer details, pickup or Aramex, cash on delivery or InstaPay                                                                                                                                      |
+| `/product-checkout`                                      | Checkout        | Customer details, pickup or Bosta, cash on delivery or InstaPay                                                                                                                                      |
 | `/product-order-confirmation`                            | Order received  | Confirmation with a downloadable PDF receipt                                                                                                                                                          |
 | `/privacy-policy`, `/terms-of-service`, `/refund-policy` | Legal           | Policy pages                                                                                                                                                                                          |
 | anything else                                            | Not found       | "Nothing printed at this address", with links back                                                                                                                                                    |
@@ -99,8 +99,8 @@ Admin pages only open for accounts with an admin role (or an email listed in `AD
    - Products can have a main colour and an optional accent colour.
    - **Single-colour products can switch photos with the colour** once photos are tagged in the admin (see section 6).
 2. **Cart**: quantities, remove, subtotal. The cart is saved in the browser.
-3. **Checkout**: guest checkout or sign in. Name, email, phone; an address only for Aramex.
-   - Delivery: **pickup** (free) or **Aramex** (cost confirmed by the studio after the order; shown as 0 at checkout).
+3. **Checkout**: guest checkout or sign in. Name, email, phone; an address only for Bosta.
+   - Delivery: **pickup** (free) or **Bosta** (120 to 170 EGP by governorate, in the total; New Valley, North Coast and South Sinai are confirmed by the studio after the order).
    - Payment: **cash on delivery** or **InstaPay** (paid outside the site).
 4. **Order saved**: `orders-create` stores the order and its items in Supabase.
 5. **Emails**: `send-product-order-email` emails the studio and the customer (via Resend).

@@ -5,7 +5,7 @@ Read first: [WEBSITE.md](WEBSITE.md) (full site guide), [DESIGN.md](DESIGN.md) (
 
 ## What this is
 
-Storefront for a 3D printing studio in New Cairo, Egypt. Sells the studio's own printed designs and custom prints. Audience: young Egyptians on phones, arriving from Instagram/Facebook. Currency EGP; cash on delivery or InstaPay; pickup or Aramex. No card payments.
+Storefront for a 3D printing studio in New Cairo, Egypt. Sells the studio's own printed designs and custom prints. Audience: young Egyptians on phones, arriving from Instagram/Facebook. Currency EGP; cash on delivery or InstaPay; pickup or Bosta. No card payments.
 
 ## Stack
 

@@ -9,6 +9,7 @@ import { orderTotal, type AdminOrder } from "@/lib/admin/orders";
 import { ORDER_STATUSES, STATUS_LABEL, STATUS_TONE } from "@/lib/admin/status";
 import { formatEGP } from "@/lib/catalog-format";
 import { cn } from "@/lib/utils";
+import { courierName } from "../../../shared/delivery.js";
 
 type RangeId = "7d" | "30d" | "90d" | "365d" | "all";
 const RANGES: Array<{ id: RangeId; label: string; days: number | null }> = [
@@ -170,8 +171,7 @@ export default function AdminInsights() {
     const count = (fn: (o: AdminOrder) => boolean) => list.filter(fn).length;
     return {
       pickup: count((o) => o.shipping?.method === "pickup"),
-      bosta: count((o) => o.shipping?.method === "bosta"),
-      aramex: count((o) => o.shipping?.method === "aramex"),
+      bosta: count((o) => courierName(o.shipping?.method) === "Bosta"),
       cod: count((o) => o.payment?.method === "cod"),
       instapay: count((o) => o.payment?.method === "instapay"),
       telda: count((o) => o.payment?.method === "telda"),
@@ -293,7 +293,6 @@ export default function AdminInsights() {
                 {[
                   ["Pickup", mix.pickup],
                   ["Bosta", mix.bosta],
-                  ...(mix.aramex ? [["Aramex", mix.aramex]] : []),
                   ["Cash on delivery", mix.cod],
                   ["InstaPay", mix.instapay],
                   ["Telda", mix.telda],

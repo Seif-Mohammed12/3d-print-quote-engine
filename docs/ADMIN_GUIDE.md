@@ -138,7 +138,7 @@ Slides in from the right. The URL includes the order, so a link opens straight t
 |---|---|
 | **Status** | Status badge, overdue warning, **Change to** dropdown (managers and admins) |
 | **Customer** | Name; **email** (opens your mail app), **phone** (dials), **WhatsApp** (opens a chat, shown when the phone has at least 10 digits); the customer's own notes; "Signed-in customer" or "Guest checkout" |
-| **Delivery and payment** | Pickup or Bosta with its fee (older orders say Aramex, with no fee), the address and a warning when Bosta doesn't reach all of the area, and the payment method (cash on delivery or InstaPay) |
+| **Delivery and payment** | Pickup or Bosta with its fee (older orders have no fee), the address and a warning when Bosta doesn't reach all of the area, and the payment method (cash on delivery or InstaPay) |
 | **Bosta booking** | Bosta orders only. See "Booking with Bosta" below |
 | **Items** | Each line: quantity × name, "Bundle" tag, colour (and accent), each chosen option with its price change, bundle contents, unit price, line subtotal. Then subtotal, delivery and total |
 | **Production and notes** | Due date · Print time (hours and minutes) · Material (PLA/PETG) · Filament used (g) · Filament colour · Printer · **Internal notes** (customers never see these). Has **Save** and **Discard** buttons |
@@ -340,7 +340,7 @@ In the shop, `/products?category=<slug>` filters by category. Before the migrati
 - **Website sales:** Revenue, Orders, Average order and Items sold for non-cancelled website orders. A comparison with the previous period of the same length is shown only when there's a full previous period of data; otherwise it says there isn't one yet.
 - **Orders by status** for the range.
 - **Top products** by quantity, with revenue from line totals.
-- **Delivery and payment:** pickup vs Bosta (and Aramex for older orders), cash on delivery vs InstaPay.
+- **Delivery and payment:** pickup vs Bosta, cash on delivery vs InstaPay.
 - **Offline sales (entered by hand):** revenue and count from the sales ledger, kept apart from website figures, with a **Manage offline sales** link.
 - **Not available yet:** lists metrics that can't honestly be calculated, with the reason. *Filament used* shows only what's recorded on completed orders and never estimates the rest. *Margin per gram*, *Quote conversion*, *Turnaround time* and *Printer utilisation* say what data each would need.
 
@@ -409,5 +409,5 @@ Code lives in `src/pages/admin/` (pages), `src/components/admin/` (shell, palett
 - **Quotes aren't connected** (see section 5).
 - **No admin-user management screen.**
 - **Stock doesn't limit sales.**
-- **Some delivery fees aren't in totals:** New Valley, North Coast and South Sinai have no set price, and older Aramex orders have none either. Confirm those with the customer.
+- **Some delivery fees aren't in totals:** New Valley, North Coast and South Sinai have no set price, and older delivery orders have none either. Confirm those with the customer.
 - **Delivery prices are in the code** (`shared/delivery.js`), one price per order. They cover Bosta's small and medium parcels, up to a 40 x 35 cm bag. Bosta's bulky prices start above 50 x 100 cm, and its limit is 20 kg. Customers are told a larger or heavier order can cost more, so contact them with the new price before you ship; the site doesn't change the order's total for you.
