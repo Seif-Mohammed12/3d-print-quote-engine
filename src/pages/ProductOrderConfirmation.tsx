@@ -179,7 +179,7 @@ export default function ProductOrderConfirmation() {
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => navigate(-1)}
@@ -192,6 +192,13 @@ export default function ProductOrderConfirmation() {
               className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground transition-all"
             >
               Back to home
+            </Link>
+            <Link
+              to="/track-order"
+              state={{ orderCode: order.orderCode, email: order.customer?.email }}
+              className="inline-flex items-center justify-center rounded-lg border border-border px-5 py-2.5 font-semibold text-foreground hover:bg-secondary transition-all"
+            >
+              Track this order
             </Link>
             <Link
               to="/contact"

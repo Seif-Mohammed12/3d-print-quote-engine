@@ -312,6 +312,9 @@ export default function Login() {
             <p className="text-sm text-muted-foreground">
               No account? <Link to="/signup" state={location.state} className="text-primary hover:underline">Sign up here</Link>
             </p>
+            <p className="text-sm text-muted-foreground">
+              Ordered as a guest? <Link to="/track-order" className="text-primary hover:underline">Track your order</Link>
+            </p>
           </div>
         </div>
       </section>

@@ -28,5 +28,5 @@ export const SHOP_FACTS = [
   "Visible fine layer lines are a normal part of this kind of 3D printing, and the studio's designs use them as texture.",
   // src/pages/Contact.tsx
   "WhatsApp is the fastest way to reach the studio.",
-  "Order status, changes and cancellations: signed-in customers can see their orders on the website's /orders page, and can cancel there until the order is confirmed. For anything else, the studio helps on WhatsApp.",
+  "Order status: anyone can check an order on the website's /track-order page with the order number and the email used for it. Changes and cancellations: signed-in customers can see their orders on the website's /orders page, and can cancel there until the order is confirmed. For anything else, the studio helps on WhatsApp.",
 ];
