@@ -300,7 +300,7 @@ describe("when the AI fails", () => {
     await call(post({ message: "SECRETWORD" }), { generateReply: failing(new Error("bad request: SECRETWORD")) });
     await call(post({ message: "SECRETWORD" }), { generateReply: vi.fn(async () => answer({ reply: "SECRETWORD" })) });
     expect(logged.join("\n")).not.toContain("SECRETWORD");
-    expect(JSON.parse(logged[logged.length - 1])).toMatchObject({ event: "chat", status: "ok", inputTokens: 100, outputTokens: 20 });
+    expect(JSON.parse(logged[logged.length - 1])).toMatchObject({ event: "chat", status: "ok", inputTokens: 100, outputTokens: 20, attempts: 1 });
   });
 });
 

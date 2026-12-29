@@ -66,8 +66,9 @@ export async function respond(
     model,
   };
 
-  const usage = { inputTokens: 0, outputTokens: 0 };
+  const usage = { inputTokens: 0, outputTokens: 0, attempts: 0 };
   const attempt = async () => {
+    usage.attempts += 1;
     const result = await generateReply(messages, context);
     usage.inputTokens += result.usage?.inputTokens || 0;
     usage.outputTokens += result.usage?.outputTokens || 0;
