@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from "react";
 import { QuoteResult } from "./quote-calculator";
 import type { BrandId, SelectedOption } from "@/lib/brand-catalog";
+import { localStore } from "@/lib/storage";
 
 export interface CartItem {
   id: string;
@@ -54,7 +55,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cart, setCart] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem("3d-print-cart");
+    const saved = localStore.getItem("3d-print-cart");
     if (!saved) return [];
     try {
       const parsed = JSON.parse(saved) as Array<Omit<CartItem, "fileBuffer">>;
@@ -68,7 +69,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   });
 
   const [productCart, setProductCart] = useState<ProductCartItem[]>(() => {
-    const saved = localStorage.getItem("3d-print-product-cart");
+    const saved = localStore.getItem("3d-print-product-cart");
     if (!saved) return [];
     try {
       return JSON.parse(saved) as ProductCartItem[];
@@ -82,18 +83,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const addToCart = useCallback((item: CartItem) => {
     const newCart = [...cart, item];
     setCart(newCart);
-    localStorage.setItem("3d-print-cart", JSON.stringify(newCart.map(({ fileBuffer, ...rest }) => rest)));
+    localStore.setItem("3d-print-cart", JSON.stringify(newCart.map(({ fileBuffer, ...rest }) => rest)));
   }, [cart]);
 
   const removeFromCart = useCallback((id: string) => {
     const newCart = cart.filter(item => item.id !== id);
     setCart(newCart);
-    localStorage.setItem("3d-print-cart", JSON.stringify(newCart.map(({ fileBuffer, ...rest }) => rest)));
+    localStore.setItem("3d-print-cart", JSON.stringify(newCart.map(({ fileBuffer, ...rest }) => rest)));
   }, [cart]);
 
   const clearCart = useCallback(() => {
     setCart([]);
-    localStorage.removeItem("3d-print-cart");
+    localStore.removeItem("3d-print-cart");
   }, []);
 
   const getTotalPrice = useCallback(() => {
@@ -106,25 +107,25 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       { ...item, id: `${Date.now()}-${Math.random().toString(16).slice(2)}` },
     ];
     setProductCart(next);
-    localStorage.setItem("3d-print-product-cart", JSON.stringify(next));
+    localStore.setItem("3d-print-product-cart", JSON.stringify(next));
   }, [productCart]);
 
   const removeProductFromCart = useCallback((id: string) => {
     const next = productCart.filter((i) => i.id !== id);
     setProductCart(next);
-    localStorage.setItem("3d-print-product-cart", JSON.stringify(next));
+    localStore.setItem("3d-print-product-cart", JSON.stringify(next));
   }, [productCart]);
 
   const updateProductQty = useCallback((id: string, qty: number) => {
     const safeQty = Math.max(1, qty || 1);
     const next = productCart.map((i) => (i.id === id ? { ...i, qty: safeQty } : i));
     setProductCart(next);
-    localStorage.setItem("3d-print-product-cart", JSON.stringify(next));
+    localStore.setItem("3d-print-product-cart", JSON.stringify(next));
   }, [productCart]);
 
   const clearProductCart = useCallback(() => {
     setProductCart([]);
-    localStorage.removeItem("3d-print-product-cart");
+    localStore.removeItem("3d-print-product-cart");
   }, []);
 
   const getProductSubtotal = useCallback(() => {

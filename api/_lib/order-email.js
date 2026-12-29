@@ -1,5 +1,6 @@
 // Product order emails, built only from data the server has already validated and priced.
 import { whatsappLink } from "../../shared/assistant.js";
+import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
 import { NON_REFUNDABLE, depositMessage, paymentMethodInText, paymentMethodLabel } from "../../shared/order-deposit.js";
 
 export function escapeHtml(value) {
@@ -75,13 +76,13 @@ function shell(title, subtitle, body, width) {
   </div>`;
 }
 
-function totalsBlock(totals) {
+function totalsBlock(totals, method) {
   return `
     <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; font-size: 14px;">
       <strong>Totals</strong><br/>
       Subtotal: EGP${e(totals.subtotal)}<br/>
-      Shipping: EGP${e(totals.shipping)}<br/>
-      Total: EGP${e(totals.total)}
+      Shipping: ${e(deliveryCostNote(method, totals.shipping) || `EGP${totals.shipping}`)}<br/>
+      ${totalLabel(method, totals.shipping)}: EGP${e(totals.total)}
     </div>`;
 }
 
@@ -113,7 +114,7 @@ export function buildAdminOrderHtml({ orderCode, customer, shipping, payment, it
         ${payment.deposit ? `<strong>Deposit:</strong> EGP${e(payment.deposit.amount)} by ${e(paymentMethodInText(payment.method))}. Check it arrived before you confirm the order.<br/>
         <strong>Rest:</strong> EGP${e(payment.deposit.balance)}, before shipping or at pickup` : `<strong>Payment:</strong> ${e(payment.method)}`}
       </p>
-      ${totalsBlock(totals)}`,
+      ${totalsBlock(totals, shipping.method)}`,
     680
   );
 }
@@ -136,7 +137,7 @@ export function buildCustomerOrderHtml({ orderCode, shipping, payment, items, to
         <strong>Shipping:</strong> ${e(shippingLabel)}<br/>
         <strong>Payment:</strong> ${e(paymentMethodLabel(payment.method))}
       </p>
-      ${totalsBlock(totals)}
+      ${totalsBlock(totals, shipping.method)}
       <p style="margin: 16px 0 0; font-size: 13px; color: #6b7280;">
         Need to edit something? Reply to this email or contact us on WhatsApp: +20 109 922 8486.
       </p>`,

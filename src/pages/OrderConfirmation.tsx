@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { CheckCircle, MessageCircle, ArrowLeft, FileText } from "lucide-react";
 import Layout from "@/components/Layout";
 import ReceiptPdfDialog from "@/components/ReceiptPdfDialog";
+import { sessionStore } from "@/lib/storage";
 
 interface OrderData {
   customer: string;
@@ -18,7 +19,7 @@ interface OrderData {
 
 const OrderConfirmation = () => {
   const [order] = useState<OrderData | null>(() => {
-    const saved = sessionStorage.getItem("lastOrder");
+    const saved = sessionStore.getItem("lastOrder");
     if (!saved) return null;
     try {
       return JSON.parse(saved) as OrderData;

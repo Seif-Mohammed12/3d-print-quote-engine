@@ -4,6 +4,8 @@ import Layout from "@/components/Layout";
 import { useAuth } from "@/lib/auth-context";
 import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
+import { rememberAuthReturn } from "@/lib/auth-return";
+import { localStore } from "@/lib/storage";
 
 const PASSWORD_RESET_COOLDOWN_MS = 60_000;
 const PASSWORD_RESET_COOLDOWNS_KEY = "password-reset-cooldowns";
@@ -14,7 +16,7 @@ function normalizeEmail(value: string) {
 
 function readResetCooldowns(): Record<string, number> {
   try {
-    const raw = localStorage.getItem(PASSWORD_RESET_COOLDOWNS_KEY);
+    const raw = localStore.getItem(PASSWORD_RESET_COOLDOWNS_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, number>;
     return parsed && typeof parsed === "object" ? parsed : {};
@@ -25,7 +27,7 @@ function readResetCooldowns(): Record<string, number> {
 
 function writeResetCooldowns(cooldowns: Record<string, number>) {
   try {
-    localStorage.setItem(PASSWORD_RESET_COOLDOWNS_KEY, JSON.stringify(cooldowns));
+    localStore.setItem(PASSWORD_RESET_COOLDOWNS_KEY, JSON.stringify(cooldowns));
   } catch {
     // Ignore storage failures.
   }
@@ -292,6 +294,7 @@ export default function Login() {
                 type="button"
                 className="w-full rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary inline-flex items-center justify-center gap-2"
                 onClick={async () => {
+                  rememberAuthReturn(nextPath);
                   const result = await signInWithProvider("google");
                   if (result.error) setError(result.error);
                 }}
@@ -307,7 +310,7 @@ export default function Login() {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              No account? <Link to="/signup" className="text-primary hover:underline">Sign up here</Link>
+              No account? <Link to="/signup" state={location.state} className="text-primary hover:underline">Sign up here</Link>
             </p>
           </div>
         </div>

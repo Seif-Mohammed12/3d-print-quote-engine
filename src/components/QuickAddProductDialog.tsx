@@ -5,6 +5,8 @@ import { useCart } from "@/lib/cart-context";
 import {
   defaultOptionSelection,
   firstAvailableColorId,
+  photoColourNote,
+  startingColorId,
   formatEGP,
   hasDiscount,
   imagesForSelection,
@@ -35,7 +37,7 @@ export default function QuickAddProductDialog({ brand, product, open, onOpenChan
 
   useEffect(() => {
     if (!product) return;
-    setPrimaryColorId(firstAvailableColorId(product.primaryColors));
+    setPrimaryColorId(startingColorId(product));
     setSecondaryColorId(firstAvailableColorId(product.secondaryColors));
     setOptionSelection(defaultOptionSelection(product));
   }, [product]);
@@ -57,6 +59,8 @@ export default function QuickAddProductDialog({ brand, product, open, onOpenChan
   const blocked = colourOut ? "This colour is out of stock right now" : product ? optionsBlockedReason(product, optionSelection) : "";
   const thumb = product ? imagesForSelection(product, primaryColorId, options.map((o) => o.valueId))[0] : undefined;
 
+  const colourNote = product && thumb ? photoColourNote(product, thumb, primaryColorId, secondaryColorId) : "";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-xl gap-0 overflow-y-auto p-0">
@@ -77,6 +81,7 @@ export default function QuickAddProductDialog({ brand, product, open, onOpenChan
                     Bundle: {product.bundleItems.map((item) => `${item.name}${item.qty > 1 ? ` x${item.qty}` : ""}`).join(", ")}
                   </p>
                 ) : null}
+                {colourNote ? <p className="text-sm text-muted-foreground" aria-live="polite">{colourNote}</p> : null}
               </DialogHeader>
             </div>
 

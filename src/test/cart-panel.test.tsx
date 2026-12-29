@@ -78,7 +78,6 @@ describe("cart panel", () => {
     openCart([line]);
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
     await waitFor(() => expect(screen.getByText("checkout page")).toBeInTheDocument());
-    expect(sessionStorage.getItem("productCartCheckout")).toBe("true");
     expect(screen.queryByText("Your cart")).toBeNull();
   });
 

@@ -1,4 +1,5 @@
 import { getAccessToken } from "@/lib/auth-session";
+import { localStore } from "@/lib/storage";
 
 export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "completed" | "cancelled";
 
@@ -50,7 +51,7 @@ export async function listMyOrders(): Promise<UserOrderRow[]> {
 }
 
 export async function claimGuestOrders() {
-  const guestToken = localStorage.getItem("guest_order_token");
+  const guestToken = localStore.getItem("guest_order_token");
   if (!guestToken) return { updated: 0 };
 
   const token = await getAccessToken();
@@ -71,7 +72,7 @@ export async function claimGuestOrders() {
   }
 
   if ((data?.updated || 0) > 0) {
-    localStorage.removeItem("guest_order_token");
+    localStore.removeItem("guest_order_token");
   }
 
   return { updated: Number(data?.updated || 0) };
@@ -164,11 +165,11 @@ export async function deleteAllAdminOrders() {
 
 function getOrCreateGuestToken() {
   const key = "guest_order_token";
-  const existing = localStorage.getItem(key);
+  const existing = localStore.getItem(key);
   if (existing) return existing;
   // Whoever holds this token can claim the guest's orders, so it must be unguessable.
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   const token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  localStorage.setItem(key, token);
+  localStore.setItem(key, token);
   return token;
 }

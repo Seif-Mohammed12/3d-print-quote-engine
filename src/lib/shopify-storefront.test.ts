@@ -95,6 +95,7 @@ describe("mapShopifyProduct", () => {
     expect(imagesForColor(product, "matte-red")).toEqual([
       "https://cdn.shopify.com/b.jpg?v=1",
       "https://cdn.shopify.com/c.jpg?v=1",
+      "https://cdn.shopify.com/a.jpg?v=1",
     ]);
   });
 

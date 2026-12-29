@@ -12,6 +12,8 @@ import {
   catalogueNo,
   defaultOptionSelection,
   firstAvailableColorId,
+  photoColourNote,
+  startingColorId,
   formatEGP,
   hasDiscount,
   imagesForSelection,
@@ -25,6 +27,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { sizeForCustomers } from "../../shared/product-sizes.js";
+import { sessionStore } from "@/lib/storage";
 
 export default function ProductDetail() {
   const navigate = useNavigate();
@@ -53,7 +57,7 @@ export default function ProductDetail() {
     if (!product) return;
     // Keep a valid, in-stock choice; out-of-stock colours can't be picked.
     setSelectedPrimaryId((prev) =>
-      prev && product.primaryColors.some((color) => color.id === prev && !color.outOfStock) ? prev : firstAvailableColorId(product.primaryColors)
+      prev && product.primaryColors.some((color) => color.id === prev && !color.outOfStock) ? prev : startingColorId(product)
     );
     setSelectedSecondaryId((prev) =>
       prev && product.secondaryColors.some((color) => color.id === prev && !color.outOfStock) ? prev : firstAvailableColorId(product.secondaryColors)
@@ -156,6 +160,8 @@ export default function ProductDetail() {
     ? "This colour is out of stock right now"
     : optionsBlockedReason(product, optionSelection);
   const hasMultipleImages = images.length > 1;
+  const colourNote = photoColourNote(product, currentImage, selectedPrimaryId, selectedSecondaryId);
+  const size = sizeForCustomers(product.slug);
   const no = catalogueNo(products, product.id);
   const colourSummary = [selectedPrimary?.name, hasSecondaryColors ? selectedSecondary?.name : null, ...options.map((o) => o.valueLabel)]
     .filter(Boolean)
@@ -176,7 +182,7 @@ export default function ProductDetail() {
       options,
       qty: 1,
     };
-    sessionStorage.setItem("productOrderDraft", JSON.stringify(draft));
+    sessionStore.setItem("productOrderDraft", JSON.stringify(draft));
   };
 
   const addToCart = () => {
@@ -200,7 +206,6 @@ export default function ProductDetail() {
       options,
       unitPrice: price,
     });
-    persistDraft();
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1200);
     toast.success(`Added ${product.name}`, {
@@ -215,7 +220,7 @@ export default function ProductDetail() {
       return;
     }
     persistDraft();
-    navigate("/product-checkout");
+    navigate("/product-checkout?mode=buy-now");
   };
 
   const description = product.description?.trim()
@@ -287,6 +292,11 @@ export default function ProductDetail() {
               ) : null}
             </Sleeve>
           </div>
+          {colourNote ? (
+            <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
+              {colourNote}
+            </p>
+          ) : null}
 
           {hasMultipleImages ? (
             <div className="mt-3 hidden gap-2 overflow-x-auto p-1 md:flex">
@@ -370,6 +380,12 @@ export default function ProductDetail() {
 
             {/* Terms of sale, right where the decision happens */}
             <dl className="ruled mt-8 border-y border-border text-[15px]">
+              {size ? (
+                <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
+                  <dt className="text-muted-foreground">Size and fit</dt>
+                  <dd>{size}</dd>
+                </div>
+              ) : null}
               <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
                 <dt className="text-muted-foreground">Printed</dt>
                 <dd>To order in PLA or PETG, in about 48 hours</dd>

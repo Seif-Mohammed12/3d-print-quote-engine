@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { claimGuestOrders } from "@/lib/orders-api";
+import { localStore, sessionStore } from "@/lib/storage";
 
 type AdminRole = "viewer" | "manager" | "admin";
 
@@ -47,7 +48,7 @@ type AdminRoleCache = {
 
 function readAdminRoleCache(userId: string): AdminRole | null {
   try {
-    const raw = localStorage.getItem(ADMIN_ROLE_CACHE_KEY);
+    const raw = localStore.getItem(ADMIN_ROLE_CACHE_KEY);
     if (!raw) return null;
 
     const cached = JSON.parse(raw) as AdminRoleCache;
@@ -61,7 +62,7 @@ function readAdminRoleCache(userId: string): AdminRole | null {
 
 function shouldRecheckAdminRole(userId: string): boolean {
   try {
-    const raw = localStorage.getItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
+    const raw = localStore.getItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
     if (!raw) return false;
     
     const recheck = JSON.parse(raw) as { userId: string; recheckAt: number; reason: string };
@@ -84,7 +85,7 @@ function markCacheForRecheck(userId: string, reason: string) {
       recheckAt: Date.now() + ADMIN_ROLE_RECHECK_THRESHOLD_MS,
       reason,
     };
-    localStorage.setItem(ADMIN_ROLE_CACHE_RECHECK_KEY, JSON.stringify(recheck));
+    localStore.setItem(ADMIN_ROLE_CACHE_RECHECK_KEY, JSON.stringify(recheck));
     logDebugMessage('Cache', 'Cache marked for recheck', { userId, reason, recheckAt: new Date(recheck.recheckAt).toISOString() });
   } catch {
     // Ignore storage failures
@@ -93,11 +94,11 @@ function markCacheForRecheck(userId: string, reason: string) {
 
 function clearCacheRecheck(userId: string) {
   try {
-    const raw = localStorage.getItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
+    const raw = localStore.getItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
     if (raw) {
       const recheck = JSON.parse(raw) as { userId: string };
       if (recheck.userId === userId) {
-        localStorage.removeItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
+        localStore.removeItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
         logDebugMessage('Cache', 'Cache recheck flag cleared', { userId });
       }
     }
@@ -109,7 +110,7 @@ function clearCacheRecheck(userId: string) {
 function writeAdminRoleCache(userId: string, role: AdminRole | null) {
   try {
     if (!role) {
-      localStorage.removeItem(ADMIN_ROLE_CACHE_KEY);
+      localStore.removeItem(ADMIN_ROLE_CACHE_KEY);
       clearCacheRecheck(userId);
       return;
     }
@@ -119,7 +120,7 @@ function writeAdminRoleCache(userId: string, role: AdminRole | null) {
       role,
       expiresAt: Date.now() + ADMIN_ROLE_CACHE_MS,
     };
-    localStorage.setItem(ADMIN_ROLE_CACHE_KEY, JSON.stringify(cached));
+    localStore.setItem(ADMIN_ROLE_CACHE_KEY, JSON.stringify(cached));
   } catch {
     // Ignore storage failures.
   }
@@ -241,15 +242,15 @@ async function resolveAdminRoleWithTimeout(userId: string, token?: string | null
 }
 
 function clearStoredSupabaseTokens() {
-  for (const key of Object.keys(localStorage)) {
+  for (const key of localStore.keys()) {
     if (key.startsWith("sb-") && key.endsWith("-auth-token")) {
-      localStorage.removeItem(key);
+      localStore.removeItem(key);
     }
   }
 
-  for (const key of Object.keys(sessionStorage)) {
+  for (const key of sessionStore.keys()) {
     if (key.startsWith("sb-") && key.endsWith("-auth-token")) {
-      sessionStorage.removeItem(key);
+      sessionStore.removeItem(key);
     }
   }
 }
@@ -316,7 +317,7 @@ function logDebugMessage(category: string, message: string, data?: Record<string
 
 function dumpAuthState(userId?: string | null, currentAdminRole?: AdminRole | null, roleResolved?: boolean) {
   try {
-    const cachedRaw = localStorage.getItem(ADMIN_ROLE_CACHE_KEY);
+    const cachedRaw = localStore.getItem(ADMIN_ROLE_CACHE_KEY);
     let cachedRoleExpiry: string | null = null;
     
     if (cachedRaw) {
@@ -649,7 +650,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!supabase) {
           try {
-            localStorage.removeItem(ADMIN_ROLE_CACHE_KEY);
+            localStore.removeItem(ADMIN_ROLE_CACHE_KEY);
           } catch {
             // Ignore storage failures.
           }
@@ -664,8 +665,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         try {
-          localStorage.removeItem(ADMIN_ROLE_CACHE_KEY);
-          localStorage.removeItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
+          localStore.removeItem(ADMIN_ROLE_CACHE_KEY);
+          localStore.removeItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
         } catch {
           // Ignore storage failures.
         }

@@ -1,6 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CartProvider } from "@/lib/cart-context";
@@ -9,6 +9,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminRoleRoute from "@/components/AdminRoleRoute";
 import ScrollToTop from "@/components/ScrollToTop";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import RouteFallback from "@/components/RouteFallback";
 import CartPanel from "@/components/cart/CartPanel";
 import ChatGate from "@/components/chat/ChatGate";
@@ -57,6 +58,12 @@ function LegacyProductRedirect() {
   return <Navigate to={`/products/${productId}`} replace />;
 }
 
+/** A page that fails to load or crashes shows a message instead of a blank site. */
+function PageBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -68,6 +75,7 @@ const App = () => (
           <BrowserRouter future={{ v7_startTransition: true }}>
             <ScrollToTop />
             <CookieConsentBanner />
+            <PageBoundary>
             <Suspense fallback={<RouteFallback />}>
             <Routes>
             <Route path="/" element={<Index />} />
@@ -208,8 +216,11 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
             </Routes>
             </Suspense>
+            </PageBoundary>
             <CartPanel />
-            <ChatGate />
+            <ErrorBoundary fallback={null}>
+              <ChatGate />
+            </ErrorBoundary>
           </BrowserRouter>
         </TooltipProvider>
       </CartProvider>

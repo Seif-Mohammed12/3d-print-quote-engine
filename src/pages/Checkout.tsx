@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import { createOrderRecord } from "@/lib/orders-api";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
+import { sessionStore } from "@/lib/storage";
 
 // Email sending service - sends order details and files using FormData (multipart)
 const sendOrderEmail = async (orderDetails: any, fileBuffers: { name: string; buffer: ArrayBuffer }[]) => {
@@ -202,7 +203,7 @@ const Checkout = () => {
       }
 
       // Store order temporarily
-      sessionStorage.setItem("lastOrder", JSON.stringify({
+      sessionStore.setItem("lastOrder", JSON.stringify({
         ...orderDetails,
         timestamp: new Date().toISOString(),
       }));

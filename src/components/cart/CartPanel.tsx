@@ -75,7 +75,6 @@ export default function CartPanel() {
                   type="button"
                   onClick={() => {
                     close();
-                    sessionStorage.setItem("productCartCheckout", "true");
                     navigate("/product-checkout");
                   }}
                   className="btn-primary mt-4 w-full"

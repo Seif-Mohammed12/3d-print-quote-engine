@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchProductByBrandAndId, mapDbProductToLegacyProduct } from "@/lib/products-api";
 import { cacheProducts } from "@/lib/runtime-product-cache";
 import { getProduct } from "@/lib/product-order";
+import { sessionStore } from "@/lib/storage";
 
 const imageSlideVariants = {
   enter: (direction: number) => ({
@@ -129,7 +130,7 @@ export default function BrandProductDetail({ brand }: { brand: BrandId }) {
     const total = effectiveBasePrice;
 
     // Prefill the contact form so users don't have to type everything again.
-    sessionStorage.setItem(
+    sessionStore.setItem(
       "contactMessage",
       `Hello! I want to request:\n- Brand: ${brandCopy[brand].name}\n- Product: ${product.name}\n- Primary color: ${selectedPrimary?.name || "Not selected"}\n- Secondary color: ${selectedSecondary?.name || "Not selected"}\n- Estimated total: EGP${total}\n\nMy message:`
     );
@@ -374,7 +375,7 @@ export default function BrandProductDetail({ brand }: { brand: BrandId }) {
                         ledsEnabled: false,
                         qty: 1,
                       };
-                      sessionStorage.setItem("productOrderDraft", JSON.stringify(draft));
+                      sessionStore.setItem("productOrderDraft", JSON.stringify(draft));
                     }}
                     className="w-full mt-6 py-3 rounded-lg bg-primary text-primary-foreground font-semibold transition-all duration-300"
                   >
@@ -395,8 +396,8 @@ export default function BrandProductDetail({ brand }: { brand: BrandId }) {
                         ledsEnabled: false,
                         qty: 1,
                       };
-                      sessionStorage.setItem("productOrderDraft", JSON.stringify(draft));
-                      navigate("/product-checkout");
+                      sessionStore.setItem("productOrderDraft", JSON.stringify(draft));
+                      navigate("/product-checkout?mode=buy-now");
                     }}
                     className="w-full mt-3 py-3 rounded-lg border border-border text-foreground font-semibold hover:bg-secondary transition-all duration-300"
                   >
