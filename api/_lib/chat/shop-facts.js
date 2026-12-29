@@ -7,7 +7,7 @@ export const SHOP_FACTS = [
   "Products are printed to order in the colours the customer picks.",
   // src/pages/Home.tsx, src/pages/ProductDetail.tsx, src/pages/ProductCheckout.tsx
   "Printing usually takes about 48 hours. Delivery time is extra. The studio confirms the timing after the order.",
-  "Delivery is by Aramex. The delivery cost is confirmed after the order; there is no fixed price to quote.",
+  "Delivery is by Aramex. The delivery cost is confirmed after the order; there is no fixed price to quote. Which cities and areas are covered is not listed.",
   "Pickup in New Cairo is free, by arrangement.",
   "Payment is cash on delivery or InstaPay. InstaPay details are sent after the order. There is no online card payment.",
   "Customers order on the website: open the product page, choose a colour, add to cart and check out. No account is needed.",

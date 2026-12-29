@@ -67,7 +67,10 @@ export async function handleChat(event, deps = {}) {
       retryDelayMs: deps.retryDelayMs,
     });
     log("ok", startedAt, usage);
-    return send(200, answer);
+    const res = send(200, answer);
+    // Shows in the browser's network panel; explains a slow reply without any chat text.
+    res.headers["Server-Timing"] = `ai;dur=${usage.aiMs}, total;dur=${Date.now() - startedAt}, attempts;desc="${usage.attempts}"`;
+    return res;
   } catch (err) {
     // The code only: provider and database messages can repeat what the customer wrote.
     const reason = String(err?.code || err?.name || "unknown").slice(0, 40);

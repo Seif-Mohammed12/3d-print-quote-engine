@@ -300,7 +300,7 @@ describe("when the AI fails", () => {
     await call(post({ message: "SECRETWORD" }), { generateReply: failing(new Error("bad request: SECRETWORD")) });
     await call(post({ message: "SECRETWORD" }), { generateReply: vi.fn(async () => answer({ reply: "SECRETWORD" })) });
     expect(logged.join("\n")).not.toContain("SECRETWORD");
-    expect(JSON.parse(logged[logged.length - 1])).toMatchObject({ event: "chat", status: "ok", inputTokens: 100, outputTokens: 20 });
+    expect(JSON.parse(logged[logged.length - 1])).toMatchObject({ event: "chat", status: "ok", inputTokens: 100, outputTokens: 20, attempts: 1 });
   });
 });
 
@@ -322,8 +322,8 @@ describe("WhatsApp handoff", () => {
 describe("system prompt", () => {
   const u = (content: string) => ({ role: "user", content });
   it.each([
-    ["english", ["I need a gift under 300 EGP", "Give me 50% off", "Can you print a custom logo, 20 cm, red?", "Will this hold my 17-inch laptop?", "Do you have the Wave Device Stand?", "a stand for my ps5 and mp3 player", "3D print it in 2 days", "black", "Where is my order?", "I have 2 iphone15 and an s23 phone"]],
-    ["franco", ["3ayez stand lel mobile", "bekam el lumo", "momken lon eswed", "fe 7aga lel maktab?", "ana 3ayza hedeya", "ayez 7aga lel headphone"]],
+    ["english", ["I need a gift under 300 EGP", "Give me 50% off", "Can you print a custom logo, 20 cm, red?", "Will this hold my 17-inch laptop?", "Do you have the Wave Device Stand?", "a stand for my ps5 and mp3 player", "3D print it in 2 days", "black", "Where is my order?", "I have 2 iphone15 and an s23 phone", "Do you deliver to Tanta?"]],
+    ["franco", ["3ayez stand lel mobile", "bekam el lumo", "momken lon eswed", "fe 7aga lel maktab?", "ana 3ayza hedeya", "ayez 7aga lel headphone", "btwaslo tanta?", "feen el studio"]],
     ["arabic", ["عايز حاجة للهيدفون", "عايز Onami Stand للهيدفون", "بكام؟"]],
   ])("recognises %s", (language, texts) => {
     for (const text of texts) expect([text, customerLanguage([u(text)])]).toEqual([text, language]);
