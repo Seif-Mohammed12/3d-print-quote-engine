@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { effectiveUnitPrice } from "../order-pricing.js";
 import { CATALOGUE_TTL_MS } from "./config.js";
+import { PRODUCT_DETAILS } from "./product-details.js";
 
 // Every column is named on purpose. Never use "*" here: new columns (costs, notes) must not
 // reach the AI provider just because someone added them to the table.
@@ -34,6 +35,7 @@ export function toCatalogueEntry(row, outOfStockColours = new Set()) {
     inStock: Boolean(row.in_stock),
     summary: row.short || undefined,
     description: row.description || undefined,
+    sizeAndFit: PRODUCT_DETAILS[row.slug],
     colours: colours("primary"),
   };
   const accents = colours("secondary");
