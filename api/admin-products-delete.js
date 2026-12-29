@@ -1,8 +1,9 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { friendlyDbError, isUuidValue } from "./_lib/product-admin.js";
 
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -33,4 +34,4 @@ export const handler = async (event) => {
   }
 
   return json(200, { success: true });
-};
+});

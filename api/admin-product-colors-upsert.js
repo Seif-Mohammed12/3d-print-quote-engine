@@ -1,7 +1,8 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -54,7 +55,7 @@ export const handler = async (event) => {
     if (libErr) return json(500, { error: libErr });
   }
   return json(200, { color: data });
-};
+});
 
 // Adds the colour to the library if it isn't there yet. An existing library colour is left
 // alone: its name and hex are edited in the colour manager, which updates every product using it.

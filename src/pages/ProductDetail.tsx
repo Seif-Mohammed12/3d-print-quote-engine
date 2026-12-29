@@ -266,6 +266,7 @@ export default function ProductDetail() {
               spineHex={selectedPrimary?.hex || "#2A2A2D"}
               spineLabel={selectedPrimary?.name}
               loading="eager"
+              sizes="(min-width: 768px) 60vw, 100vw"
             >
               {hasMultipleImages ? (
                 <div className="absolute bottom-3 right-3 flex items-center bg-background/90 text-sm">
@@ -311,7 +312,7 @@ export default function ProductDetail() {
                     idx === activeImageIdx ? "outline outline-2 outline-offset-2 outline-foreground" : "opacity-60 hover:opacity-100"
                   }`}
                 >
-                  <ProductPhoto src={src} alt="" />
+                  <ProductPhoto src={src} alt="" sizes="96px" />
                 </button>
               ))}
             </div>

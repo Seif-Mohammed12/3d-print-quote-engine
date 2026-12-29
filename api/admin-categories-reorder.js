@@ -1,10 +1,11 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody, isMissingSchema, setupRequired } from "./_lib/schema.js";
 import { isUuidValue } from "./_lib/product-admin.js";
 
 /** Set the order categories appear in the shop (manager or admin). Body: { ids: [...] }. */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -26,4 +27,4 @@ export const handler = async (event) => {
     return json(500, { error: failed.error.message });
   }
   return json(200, { ok: true });
-};
+});

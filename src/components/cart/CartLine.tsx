@@ -43,7 +43,7 @@ export default function CartLine({ item, product, loading, large = false, onNavi
 
   return (
     <li className={cn("grid grid-cols-[96px_1fr] gap-4 py-5", large ? "sm:grid-cols-[176px_1fr] sm:gap-6" : "sm:grid-cols-[112px_1fr]")}>
-      <div className="aspect-[4/3] self-start overflow-hidden bg-card">{photo ? <ProductPhoto src={photo} alt="" /> : null}</div>
+      <div className="aspect-[4/3] self-start overflow-hidden bg-card">{photo ? <ProductPhoto src={photo} alt="" sizes="160px" /> : null}</div>
       <div className="min-w-0">
         <div className={cn("flex items-start justify-between gap-3 font-semibold leading-tight", large && "sm:text-lg")}>
           <p className="min-w-0">

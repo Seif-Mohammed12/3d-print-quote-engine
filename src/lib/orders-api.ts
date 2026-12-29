@@ -16,6 +16,8 @@ export type UserOrderRow = {
 
 export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ["pending"];
 
+const GUEST_TOKEN_KEY = "guest_order_token";
+
 export async function createOrderRecord(payload: Record<string, unknown>) {
   const token = await getAccessToken();
   const guestToken = getOrCreateGuestToken();
@@ -33,6 +35,8 @@ export async function createOrderRecord(payload: Record<string, unknown>) {
   if (!response.ok) {
     throw new Error(data?.error || `Order create failed (${response.status})`);
   }
+  // Signing in from another tab may have used up and removed this key while the order was being sent.
+  if (!token) localStore.setItem(GUEST_TOKEN_KEY, guestToken);
   return data;
 }
 
@@ -51,7 +55,7 @@ export async function listMyOrders(): Promise<UserOrderRow[]> {
 }
 
 export async function claimGuestOrders() {
-  const guestToken = localStore.getItem("guest_order_token");
+  const guestToken = localStore.getItem(GUEST_TOKEN_KEY);
   if (!guestToken) return { updated: 0 };
 
   const token = await getAccessToken();
@@ -71,9 +75,9 @@ export async function claimGuestOrders() {
     throw new Error(data?.error || `Failed to claim guest orders (${response.status})`);
   }
 
-  if ((data?.updated || 0) > 0) {
-    localStore.removeItem("guest_order_token");
-  }
+  // Every order with this key now belongs to the account, or there were none. Either way it's used
+  // up, so don't ask again on each page load. The next guest order makes a new one.
+  localStore.removeItem(GUEST_TOKEN_KEY);
 
   return { updated: Number(data?.updated || 0) };
 }
@@ -164,12 +168,11 @@ export async function deleteAllAdminOrders() {
 }
 
 function getOrCreateGuestToken() {
-  const key = "guest_order_token";
-  const existing = localStore.getItem(key);
+  const existing = localStore.getItem(GUEST_TOKEN_KEY);
   if (existing) return existing;
   // Whoever holds this token can claim the guest's orders, so it must be unguessable.
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   const token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  localStore.setItem(key, token);
+  localStore.setItem(GUEST_TOKEN_KEY, token);
   return token;
 }

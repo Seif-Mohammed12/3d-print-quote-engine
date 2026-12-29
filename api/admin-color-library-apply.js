@@ -1,5 +1,6 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody } from "./_lib/schema.js";
 import { isUuidValue } from "./_lib/product-admin.js";
 
@@ -8,7 +9,7 @@ import { isUuidValue } from "./_lib/product-admin.js";
  * Body: { colorId, role: "primary" | "secondary", productIds: [...] }.
  * Products that already have the colour in that role are skipped, not duplicated.
  */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -57,4 +58,4 @@ export const handler = async (event) => {
     if (error) return json(500, { error: error.message });
   }
   return json(200, { added: rows.map((r) => r.product_id), skipped: [...has] });
-};
+});

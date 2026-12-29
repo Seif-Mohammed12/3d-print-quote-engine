@@ -1,6 +1,7 @@
 import Busboy from "busboy";
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { isUuid } from "./_lib/order-pricing.js";
 import { detectImageType, MAX_IMAGE_BYTES } from "./_lib/image-validation.js";
 
@@ -54,7 +55,7 @@ function normalizeBaseName(name) {
   return base.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 60) || "photo";
 }
 
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -79,6 +80,8 @@ export const handler = async (event) => {
     const path = `${productId}/${Date.now()}-${normalizeBaseName(fileName)}.${imageType.ext}`;
     const { error: uploadError } = await supabase.storage.from(bucket).upload(path, fileBuffer, {
       contentType: imageType.mime,
+      // A new photo always gets a new address, so browsers can keep this one for good.
+      cacheControl: "31536000",
       upsert: false,
     });
     if (uploadError) return json(500, { error: uploadError.message });
@@ -111,5 +114,5 @@ export const handler = async (event) => {
   } catch (err) {
     return json(500, { error: err?.message || "Failed to upload image" });
   }
-};
+});
 

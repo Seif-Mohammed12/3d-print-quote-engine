@@ -1,5 +1,6 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody, isMissingSchema, setupRequired } from "./_lib/schema.js";
 import { friendlyDbError, isUuidValue, normaliseDiscount, uniqueSlug, validateProductFields } from "./_lib/product-admin.js";
 
@@ -8,7 +9,7 @@ import { friendlyDbError, isUuidValue, normaliseDiscount, uniqueSlug, validatePr
  * New products are created as drafts unless the request explicitly publishes them, and saving
  * never changes the published flag unless `isPublished` is sent.
  */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -76,4 +77,4 @@ export const handler = async (event) => {
   } catch (err) {
     return json(500, { error: err?.message || "Save failed" });
   }
-};
+});

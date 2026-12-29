@@ -1,5 +1,6 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody, isMissingSchema, setupRequired } from "./_lib/schema.js";
 import { cleanText, isUuidValue, slugify } from "./_lib/product-admin.js";
 
@@ -13,7 +14,7 @@ const HEX_RE = /^#[0-9a-fA-F]{6}$/;
  * Renaming or re-colouring a library colour also updates the copy stored on every product
  * that uses it, so the shop shows the new name and swatch everywhere.
  */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -69,4 +70,4 @@ export const handler = async (event) => {
     return json(500, { error: error.message });
   }
   return json(200, { colour: data, productsUpdated: 0 });
-};
+});

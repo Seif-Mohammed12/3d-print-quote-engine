@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { photoSrcSet } from "@/lib/photo-url";
 import { cn } from "@/lib/utils";
 
 /** Product photos are framed 4:3, the shape almost all of them are shot in. */
@@ -40,6 +41,8 @@ type ProductPhotoProps = {
   src: string;
   alt: string;
   loading?: "eager" | "lazy";
+  /** How wide the photo shows on screen, so the browser fetches a file of about that size. */
+  sizes?: string;
   className?: string;
 };
 
@@ -48,9 +51,13 @@ type ProductPhotoProps = {
  * Wide or tall photos keep their shape: the photo's own background, stretched and softened,
  * carries on into the space around them so the frame has no empty bars.
  */
-export default function ProductPhoto({ src, alt, loading = "lazy", className }: ProductPhotoProps) {
+export default function ProductPhoto({ src, alt, loading = "lazy", sizes = "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw", className }: ProductPhotoProps) {
   // Remember which photo was measured, so a new one never borrows the last one's shape.
   const [measured, setMeasured] = useState<{ src: string; fit: Fit } | null>(null);
+  // If a resized copy can't be loaded, show the original photo instead of a broken one.
+  const [failed, setFailed] = useState<string | null>(null);
+  // The backdrop uses the very same file as the photo, so it never has to wait for its own.
+  const file = { srcSet: failed === src ? undefined : photoSrcSet(src), sizes, src };
   const fit = measured?.src === src ? measured.fit : null;
 
   return (
@@ -59,17 +66,18 @@ export default function ProductPhoto({ src, alt, loading = "lazy", className }: 
         <span className="absolute inset-0 scale-110 blur-md" aria-hidden="true">
           {EDGES[fit].map(({ half, strip }) => (
             <span key={half} className={cn("absolute overflow-hidden", half)}>
-              <img src={src} alt="" className={cn("absolute max-w-none object-fill", strip)} />
+              <img {...file} alt="" className={cn("absolute max-w-none object-fill", strip)} />
             </span>
           ))}
         </span>
       ) : null}
       {/* Absolute, so the photo's own pixel size can never widen the grid it sits in. */}
       <img
-        src={src}
+        {...file}
         alt={alt}
         loading={loading}
         decoding="async"
+        onError={() => setFailed(src)}
         onLoad={(e) => setMeasured({ src, fit: fitOf(e.currentTarget) })}
         className={cn("absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2", fit ? FIT_CLASS[fit] : "h-full w-full object-contain")}
       />

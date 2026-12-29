@@ -8,9 +8,9 @@ type AdminRole = "viewer" | "manager" | "admin";
 
 // Debug mode tracking
 let isDebugMode = false;
-let roleSourceRef: { current: 'cache' | 'api' | 'db' | 'email' | 'timeout-provisional' | 'none' | null } = { current: null };
-let roleResolutionStartRef: { current: number | null } = { current: null };
-let debugMessagesRef: { current: string[] } = { current: [] };
+const roleSourceRef: { current: 'cache' | 'api' | 'db' | 'none' | null } = { current: null };
+const roleResolutionStartRef: { current: number | null } = { current: null };
+const debugMessagesRef: { current: string[] } = { current: [] };
 
 type AuthContextValue = {
   user: User | null;
@@ -36,9 +36,16 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const ADMIN_ROLE_CACHE_KEY = "3d-print-it-admin-role-cache";
-const ADMIN_ROLE_CACHE_RECHECK_KEY = "3d-print-it-admin-role-cache-recheck";
-const ADMIN_ROLE_CACHE_MS = 10 * 60 * 1000;
-const ADMIN_ROLE_RECHECK_THRESHOLD_MS = 2 * 60 * 1000; // 2 minutes
+/** A remembered role this recent is used as it is, without asking the server. */
+const ADMIN_ROLE_FRESH_MS = 10 * 60 * 1000;
+/**
+ * An older one still opens the admin at once while the server is asked again in the background.
+ * It only decides which screens show: the server checks the role itself on every admin request.
+ */
+const ADMIN_ROLE_CACHE_MS = 24 * 60 * 60 * 1000;
+const ROLE_REQUEST_TIMEOUT_MS = 8000;
+/** How long signing in waits for the role before moving on; the lookup itself carries on. */
+const SIGN_IN_ROLE_WAIT_MS = 1500;
 
 type AdminRoleCache = {
   userId: string;
@@ -46,7 +53,7 @@ type AdminRoleCache = {
   expiresAt: number;
 };
 
-function readAdminRoleCache(userId: string): AdminRole | null {
+function readAdminRoleCache(userId: string): { role: AdminRole; fresh: boolean } | null {
   try {
     const raw = localStore.getItem(ADMIN_ROLE_CACHE_KEY);
     if (!raw) return null;
@@ -54,56 +61,10 @@ function readAdminRoleCache(userId: string): AdminRole | null {
     const cached = JSON.parse(raw) as AdminRoleCache;
     if (!cached || cached.userId !== userId) return null;
     if (Date.now() > cached.expiresAt) return null;
-    return cached.role;
+    const savedAt = cached.expiresAt - ADMIN_ROLE_CACHE_MS;
+    return { role: cached.role, fresh: Date.now() - savedAt < ADMIN_ROLE_FRESH_MS };
   } catch {
     return null;
-  }
-}
-
-function shouldRecheckAdminRole(userId: string): boolean {
-  try {
-    const raw = localStore.getItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
-    if (!raw) return false;
-    
-    const recheck = JSON.parse(raw) as { userId: string; recheckAt: number; reason: string };
-    if (!recheck || recheck.userId !== userId) return false;
-    
-    const shouldRecheck = Date.now() > recheck.recheckAt;
-    if (shouldRecheck) {
-      logDebugMessage('Cache', 'Cache needs recheck (threshold expired)', { userId, reason: recheck.reason });
-    }
-    return shouldRecheck;
-  } catch {
-    return false;
-  }
-}
-
-function markCacheForRecheck(userId: string, reason: string) {
-  try {
-    const recheck = {
-      userId,
-      recheckAt: Date.now() + ADMIN_ROLE_RECHECK_THRESHOLD_MS,
-      reason,
-    };
-    localStore.setItem(ADMIN_ROLE_CACHE_RECHECK_KEY, JSON.stringify(recheck));
-    logDebugMessage('Cache', 'Cache marked for recheck', { userId, reason, recheckAt: new Date(recheck.recheckAt).toISOString() });
-  } catch {
-    // Ignore storage failures
-  }
-}
-
-function clearCacheRecheck(userId: string) {
-  try {
-    const raw = localStore.getItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
-    if (raw) {
-      const recheck = JSON.parse(raw) as { userId: string };
-      if (recheck.userId === userId) {
-        localStore.removeItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
-        logDebugMessage('Cache', 'Cache recheck flag cleared', { userId });
-      }
-    }
-  } catch {
-    // Ignore storage failures
   }
 }
 
@@ -111,7 +72,6 @@ function writeAdminRoleCache(userId: string, role: AdminRole | null) {
   try {
     if (!role) {
       localStore.removeItem(ADMIN_ROLE_CACHE_KEY);
-      clearCacheRecheck(userId);
       return;
     }
 
@@ -153,7 +113,8 @@ async function fetchAdminRoleAttempt(userId: string): Promise<{ role: AdminRole 
   return { role, hadError: false };
 }
 
-async function fetchAdminRoleFromToken(token: string): Promise<AdminRole | null> {
+/** `answered` is false when the server couldn't say, so "no role" isn't mistaken for an answer. */
+async function fetchAdminRoleFromToken(token: string): Promise<{ role: AdminRole | null; answered: boolean }> {
   try {
     logDebugMessage('API', 'Calling /api/user-role endpoint with token');
     const response = await fetch("/api/user-role", {
@@ -161,84 +122,73 @@ async function fetchAdminRoleFromToken(token: string): Promise<AdminRole | null>
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      // Browsers from before 2022 have no such timer; they just wait.
+      signal: AbortSignal.timeout?.(ROLE_REQUEST_TIMEOUT_MS),
     });
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) {
       logDebugMessage('API', 'API call failed', { status: response.status });
-      return null;
+      return { role: null, answered: false };
     }
     
     const role = (data?.role as AdminRole | null) || null;
     logDebugMessage('API', 'API returned role', { role });
     if (role) roleSourceRef.current = 'api';
     
-    return role;
+    return { role, answered: true };
   } catch (err) {
     logDebugMessage('API', 'API call error', { error: String(err) });
-    return null;
+    return { role: null, answered: false };
   }
 }
 
-async function resolveAdminRoleWithRetry(
-  userId: string,
-  token?: string | null,
-  retries = 3,
-  delayMs = 200
-): Promise<AdminRole | null> {
+type RoleLookup = { role: AdminRole | null; answered: boolean };
+
+async function resolveAdminRole(userId: string, token?: string | null, retries = 5, delayMs = 250): Promise<RoleLookup> {
   roleResolutionStartRef.current = Date.now();
   logDebugMessage('Resolve', 'Starting admin role resolution', { userId, hasToken: Boolean(token), retries, delayMs });
-  
+
   for (let attempt = 0; attempt < retries; attempt += 1) {
     logDebugMessage('Resolve', `Attempt ${attempt + 1}/${retries}`);
-    
+
+    // The server reads the same table and also knows the admin email list, so its answer is final.
     if (token) {
-      const roleFromApi = await fetchAdminRoleFromToken(token);
-      if (roleFromApi) {
-        logDebugMessage('Resolve', 'Role resolved from API', { role: roleFromApi });
-        return roleFromApi;
+      const fromApi = await fetchAdminRoleFromToken(token);
+      if (fromApi.answered) {
+        if (!fromApi.role) roleSourceRef.current = 'none';
+        return fromApi;
       }
     }
 
-    const result = await fetchAdminRoleAttempt(userId);
-    if (result.role) {
-      logDebugMessage('Resolve', 'Role resolved from DB', { role: result.role });
-      return result.role;
-    }
-
-    // If user simply has no admin row, don't keep retrying.
-    if (!result.hadError) {
-      logDebugMessage('Resolve', 'No admin row found, stopping retries');
+    const fromDb = await fetchAdminRoleAttempt(userId);
+    if (fromDb.role) return { role: fromDb.role, answered: true };
+    // No row only settles it when there was no server answer to wait for.
+    if (!fromDb.hadError && !token) {
       roleSourceRef.current = 'none';
-      return null;
+      return { role: null, answered: true };
     }
 
-    if (attempt < retries - 1) {
-      logDebugMessage('Resolve', `Retrying after ${delayMs}ms`);
-      await new Promise((resolve) => window.setTimeout(resolve, delayMs));
-    }
+    if (attempt < retries - 1) await new Promise((resolve) => window.setTimeout(resolve, delayMs));
   }
 
-  logDebugMessage('Resolve', 'All retries exhausted, returning null');
-  return null;
+  logDebugMessage('Resolve', 'All retries exhausted');
+  return { role: null, answered: false };
 }
 
-async function resolveAdminRoleWithTimeout(userId: string, token?: string | null, timeoutMs = 1500): Promise<AdminRole | null> {
-  logDebugMessage('Timeout', 'Starting role resolution with timeout', { userId, timeoutMs });
-  
-  const result = await Promise.race([
-    resolveAdminRoleWithRetry(userId, token),
-    new Promise<AdminRole | null>((resolve) => {
-      window.setTimeout(() => {
-        logDebugMessage('Timeout', 'Timeout expired, returning null');
-        roleSourceRef.current = 'timeout-provisional';
-        resolve(null);
-      }, timeoutMs);
-    }),
-  ]);
-  
-  logDebugMessage('Timeout', 'Timeout resolution completed', { result });
-  return result;
+let roleLookup: { key: string; promise: Promise<RoleLookup> } | null = null;
+
+/** Finds the role once per sign-in: anyone asking while it's on its way gets the same answer. */
+function lookUpAdminRole(userId: string, token: string | null): Promise<RoleLookup> {
+  const key = `${userId}:${token}`;
+  if (roleLookup?.key === key) return roleLookup.promise;
+  const promise = resolveAdminRole(userId, token)
+    .catch((): RoleLookup => ({ role: null, answered: false }))
+    .finally(() => {
+      if (roleLookup?.promise === promise) roleLookup = null;
+    });
+  roleLookup = { key, promise };
+  return promise;
 }
 
 function clearStoredSupabaseTokens() {
@@ -352,26 +302,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [roleResolved, setRoleResolved] = useState(false);
   const latestUserIdRef = useRef<string | null>(null);
-  const latestAdminRoleRef = useRef<AdminRole | null>(null);
-  const lastTokenRef = useRef<string | null>(null);
-  
+  /** The sign-in whose role was last looked up, so hearing about the same one again asks nothing. */
+  const checkedSignInRef = useRef<string | null>(null);
+
   // Initialize debug mode on mount
   useEffect(() => {
     initializeDebugMode();
     logDebugMessage('Init', 'Debug mode initialized', { isDebugMode });
   }, []);
 
-  // Listen for cross-tab cache changes
+  // Another tab looked the role up or signed out: take over what it found.
   useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
-      if (event.key === ADMIN_ROLE_CACHE_KEY && latestUserIdRef.current) {
-        logDebugMessage('CrossTab', 'Admin role cache changed in another tab, invalidating local cache');
-        // Clear local state and re-resolve to get the updated role
-        setAdminRole(null);
-        setRoleResolved(false);
-        // Mark as needing recheck
-        markCacheForRecheck(latestUserIdRef.current, 'cross-tab-sync');
-      }
+      if (event.key !== ADMIN_ROLE_CACHE_KEY || !latestUserIdRef.current) return;
+      logDebugMessage('CrossTab', 'Admin role changed in another tab');
+      setAdminRole(readAdminRoleCache(latestUserIdRef.current)?.role ?? null);
+      setRoleResolved(true);
     };
 
     window.addEventListener('storage', handleStorageChange);
@@ -380,8 +326,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     latestUserIdRef.current = user?.id || null;
-    latestAdminRoleRef.current = adminRole;
-    
+
     // Dump auth state when it changes (debug mode only)
     if (isDebugMode && user?.id) {
       dumpAuthState(user.id, adminRole, roleResolved);
@@ -394,7 +339,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setRoleResolved(true);
       return null;
     }
-    const role = await resolveAdminRoleWithRetry(user.id);
+    const { role } = await lookUpAdminRole(user.id, session?.access_token || null);
     setAdminRole(role);
     setRoleResolved(true);
     return role;
@@ -413,89 +358,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const previousUserId = latestUserIdRef.current;
       const nextUserId = nextSession?.user?.id || null;
       const nextToken = nextSession?.access_token || null;
-      const tokenChanged = lastTokenRef.current !== nextToken && lastTokenRef.current !== null;
-      
-      logDebugMessage('Session', 'applySession called', { previousUserId, nextUserId, hasSession: Boolean(nextSession), tokenChanged });
-      
-      // Detect token refresh and mark cache for recheck
-      if (tokenChanged && nextUserId && lastTokenRef.current) {
-        logDebugMessage('Session', 'Token refreshed, marking cache for recheck', { nextUserId });
-        markCacheForRecheck(nextUserId, 'token-refresh');
-      }
-      lastTokenRef.current = nextToken;
-      
-      const cachedRole = nextUserId ? readAdminRoleCache(nextUserId) : null;
-      const needsRecheck = nextUserId ? shouldRecheckAdminRole(nextUserId) : false;
-      
-      logDebugMessage('Session', 'Cache read', { nextUserId, cachedRole, needsRecheck });
+      latestUserIdRef.current = nextUserId;
+
+      logDebugMessage('Session', 'applySession called', { previousUserId, nextUserId, hasSession: Boolean(nextSession) });
 
       setSession(nextSession ?? null);
       setUser(nextSession?.user ?? null);
       setLoading(false);
 
       if (!nextUserId) {
-        logDebugMessage('Session', 'No user ID, clearing auth state');
+        checkedSignInRef.current = null;
         setAdminRole(null);
         setRoleResolved(true);
         return;
       }
 
-      if (previousUserId !== nextUserId) {
-        logDebugMessage('Session', 'User ID changed, setting cached role', { cachedRole });
-        setAdminRole(cachedRole);
-      }
-
-      // Use cache only if it exists AND doesn't need rechecking
-      const useCache = Boolean(cachedRole && !needsRecheck);
-      setRoleResolved(useCache);
-      
-      if (needsRecheck) {
-        logDebugMessage('Session', 'Cache marked for recheck, forcing role re-resolution', { nextUserId });
-      }
+      // Supabase announces the same sign-in again, for example each time the tab is looked at.
+      const signIn = `${nextUserId}:${nextToken}`;
+      if (checkedSignInRef.current === signIn) return;
+      const renewed = checkedSignInRef.current?.startsWith(`${nextUserId}:`) ?? false;
+      checkedSignInRef.current = signIn;
 
       void claimGuestOrders().catch(() => {
         // Non-blocking: user can still proceed even if claim fails.
       });
 
-      const role = await resolveAdminRoleWithTimeout(nextUserId, nextSession?.access_token || null, 1500);
-      if (!mounted) return;
+      const cached = readAdminRoleCache(nextUserId);
+      logDebugMessage('Session', 'Cache read', { nextUserId, cached, renewed });
+      // A renewed token for the same person keeps the screen as it is while the role is checked again.
+      if (!renewed) {
+        setAdminRole(cached?.role ?? null);
+        setRoleResolved(Boolean(cached));
+        if (cached?.fresh) {
+          roleSourceRef.current = 'cache';
+          return;
+        }
+      }
 
-      if (role) {
-        logDebugMessage('Session', 'Role resolved, caching', { role });
+      const { role, answered } = await lookUpAdminRole(nextUserId, nextToken);
+      // Someone else signed in, or this person signed out, while the answer was on its way.
+      if (!mounted || latestUserIdRef.current !== nextUserId) return;
+
+      if (answered) {
         setAdminRole(role);
         writeAdminRoleCache(nextUserId, role);
-        clearCacheRecheck(nextUserId); // Clear recheck flag after successful resolution
-        roleSourceRef.current = 'cache';
-        setRoleResolved(true);
-        return;
-      }
-
-      // If role lookup temporarily fails for the same user, keep the previous admin role
-      // to avoid dropping admin UI access during token refresh churn.
-      if (!cachedRole && (previousUserId !== nextUserId || !latestAdminRoleRef.current)) {
-        setAdminRole(null);
+      } else {
+        // Nobody could say, so keep what's on screen and ask again next time.
+        checkedSignInRef.current = null;
       }
       setRoleResolved(true);
-
-      if (!cachedRole) {
-        void resolveAdminRoleWithRetry(nextUserId, nextSession?.access_token || null, 5, 250).then((resolvedRole) => {
-          if (!mounted || !resolvedRole) return;
-          setAdminRole(resolvedRole);
-          setRoleResolved(true);
-          writeAdminRoleCache(nextUserId, resolvedRole);
-        });
-      }
     };
 
-    supabase.auth
-      .getSession()
-      .then(({ data }) => applySession(data.session ?? null))
-      .catch(() => {
-        if (mounted) setLoading(false);
-      });
-
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
-      await applySession(nextSession ?? null);
+    // Supabase also calls this once at the start with the saved session. It must not be made to wait
+    // here: it holds its lock until this returns, and every other database call waits for that lock.
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      window.setTimeout(() => void applySession(nextSession ?? null), 0);
     });
 
     return () => {
@@ -557,24 +474,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const token = data?.session?.access_token || null;
         logDebugMessage('SignIn', 'Sign-in successful, resolving role', { userId, hasToken: Boolean(token) });
         
-        const role = userId ? await resolveAdminRoleWithTimeout(userId, token, 1500) : null;
-        logDebugMessage('SignIn', 'Role resolved on sign-in', { role, userId });
-        
-        setAdminRole(role);
-        setRoleResolved(Boolean(!userId || role));
-        if (userId && role) writeAdminRoleCache(userId, role);
+        if (!userId) return { role: null };
 
-        if (userId && !role) {
-          logDebugMessage('SignIn', 'Starting background role resolution');
-          // Complete a slower role resolution in background so admin state can still settle soon after navigation.
-          void resolveAdminRoleWithRetry(userId, token, 5, 250).then((resolvedRole) => {
-            if (resolvedRole) {
-              logDebugMessage('SignIn', 'Background role resolution succeeded', { resolvedRole });
-              setAdminRole(resolvedRole);
-              writeAdminRoleCache(userId, resolvedRole);
-            }
-            setRoleResolved(true);
-          });
+        // The sign-in listener above shares this lookup and fills in the role when it lands late.
+        const role = await Promise.race([
+          lookUpAdminRole(userId, token).then((found) => found.role),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), SIGN_IN_ROLE_WAIT_MS)),
+        ]);
+        logDebugMessage('SignIn', 'Role resolved on sign-in', { role, userId });
+        if (role) {
+          setAdminRole(role);
+          setRoleResolved(true);
+          writeAdminRoleCache(userId, role);
         }
 
         return { role };
@@ -666,7 +577,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         try {
           localStore.removeItem(ADMIN_ROLE_CACHE_KEY);
-          localStore.removeItem(ADMIN_ROLE_CACHE_RECHECK_KEY);
         } catch {
           // Ignore storage failures.
         }
