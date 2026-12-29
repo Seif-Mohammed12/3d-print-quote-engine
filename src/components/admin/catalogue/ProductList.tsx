@@ -14,6 +14,7 @@ import InlineCell from "@/components/admin/catalogue/InlineCell";
 import { useInlineProductEdit } from "@/components/admin/catalogue/useCatalogue";
 import { effectiveProductPrice, type AdminProduct, type Category } from "@/lib/admin/catalogue";
 import { formatEGP } from "@/lib/catalog-format";
+import { resizedPhoto } from "@/lib/photo-url";
 import { cn } from "@/lib/utils";
 
 export type ProductRowData = AdminProduct & {
@@ -213,7 +214,7 @@ export default function ProductList(props: ProductListProps) {
               <td className="adm-td">
                 <div className="flex min-w-0 items-center gap-3">
                   <button type="button" onClick={() => props.onOpen(p.id)} className="h-10 w-10 shrink-0 overflow-hidden bg-black" aria-label={`Open ${p.name}`}>
-                    {p.cover ? <img src={p.cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
+                    {p.cover ? <img src={resizedPhoto(p.cover, 200)} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
                   </button>
                   <div className="min-w-0 flex-1">
                     <InlineCell

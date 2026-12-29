@@ -1,5 +1,6 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody, isMissingSchema, setupRequired } from "./_lib/schema.js";
 import { friendlyDbError, isUuidValue } from "./_lib/product-admin.js";
 
@@ -11,7 +12,7 @@ const MAX_IDS = 200;
  * Body: { ids: [...], action, categoryId? }. Each product is handled on its own; the response
  * lists which ones succeeded and which failed, so a partial failure is never hidden.
  */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -65,4 +66,4 @@ export const handler = async (event) => {
   const done = (data || []).map((r) => r.id);
   const failed = unique.filter((id) => !done.includes(id)).map((id) => ({ id, error: "Product not found" }));
   return json(200, { done, failed, patch });
-};
+});

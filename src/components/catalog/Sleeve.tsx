@@ -13,6 +13,8 @@ type SleeveProps = {
   spineColors?: string[];
   className?: string;
   loading?: "eager" | "lazy";
+  /** See ProductPhoto. */
+  sizes?: string;
   children?: ReactNode;
 };
 
@@ -65,6 +67,7 @@ export default function Sleeve({
   spineColors,
   className,
   loading = "lazy",
+  sizes,
   children,
 }: SleeveProps) {
   const [under, setUnder] = useState(spineHex);
@@ -98,7 +101,7 @@ export default function Sleeve({
       </div>
       <div className="relative aspect-[4/3] min-w-0 flex-1">
         {src ? (
-          <ProductPhoto src={src} alt={alt} loading={loading} />
+          <ProductPhoto src={src} alt={alt} loading={loading} sizes={sizes} />
         ) : (
           <div className="h-full w-full bg-card" aria-hidden="true" />
         )}

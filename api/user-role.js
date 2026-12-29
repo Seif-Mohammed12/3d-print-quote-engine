@@ -1,6 +1,7 @@
 import { json } from "./_lib/http.js";
 import { getSupabaseForAdminDb } from "./_lib/supabase-admin.js";
 import { requireUser } from "./_lib/user-auth.js";
+import { unverifiedUserId } from "./_lib/token-user.js";
 
 function parseAllowedAdminEmails() {
   const raw = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || "";
@@ -20,18 +21,18 @@ export const handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "GET") return json(405, { error: "Method not allowed" });
 
-  const auth = await requireUser(event);
+  const token = (event.headers?.authorization || event.headers?.Authorization || "").replace(/^Bearer /, "");
+  const supabase = getSupabaseForAdminDb(token);
+  const readRole = (userId) => supabase.from("admin_users").select("role").eq("id", userId).maybeSingle();
+
+  // Look the role up while the token is being checked. The answer only counts if the check confirms
+  // the same user.
+  const claimedId = supabase ? unverifiedUserId(token) : null;
+  const [auth, claimed] = await Promise.all([requireUser(event), claimedId ? readRole(claimedId) : null]);
   if (!auth.ok) return auth.response;
-
-
-  const supabase = getSupabaseForAdminDb(auth.token);
   if (!supabase) return json(500, { error: "Server misconfigured: Supabase env vars are missing" });
 
-  const { data, error } = await supabase
-    .from("admin_users")
-    .select("role")
-    .eq("id", auth.user.id)
-    .maybeSingle();
+  const { data, error } = claimedId === auth.user.id ? claimed : await readRole(auth.user.id);
 
   if (error) {
     logDebug('DB query error', { error: error.message });

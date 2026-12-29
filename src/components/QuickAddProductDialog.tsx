@@ -67,7 +67,7 @@ export default function QuickAddProductDialog({ brand, product, open, onOpenChan
         {product ? (
           <>
             <div className="flex gap-4 border-b border-border p-5 pr-12">
-              <div className="aspect-[4/3] w-24 shrink-0 self-start bg-card">{thumb ? <ProductPhoto src={thumb} alt="" /> : null}</div>
+              <div className="aspect-[4/3] w-24 shrink-0 self-start bg-card">{thumb ? <ProductPhoto src={thumb} alt="" sizes="96px" /> : null}</div>
               <DialogHeader className="min-w-0 space-y-1 text-left">
                 <DialogTitle className="text-2xl font-bold leading-tight">{product.name}</DialogTitle>
                 <DialogDescription className="text-base text-foreground">

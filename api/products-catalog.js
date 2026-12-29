@@ -3,14 +3,7 @@ import { getSupabaseForPublicRead } from "./_lib/supabase-admin.js";
 import { isMissingSchema } from "./_lib/schema.js";
 import { readWithRetry } from "./_lib/read-retry.js";
 import { LIMITS } from "./_lib/order-pricing.js";
-
-// Netlify keeps one copy of a successful answer for all visitors: fresh for 30 seconds, then served
-// for up to 30 more while it fetches a new one. Admin changes show in the shop within about a minute.
-// Only for this public list; checkout reads prices from the database itself. Errors are never kept.
-const CACHE_HEADERS = {
-  "Netlify-CDN-Cache-Control": "public, durable, max-age=30, stale-while-revalidate=30",
-  "Netlify-Vary": "query=brand",
-};
+import { CATALOGUE_CACHE_HEADERS } from "./_lib/catalogue-cache.js";
 
 function mapColour(c, outOfStock) {
   return { id: c.color_id, name: c.name, hex: c.hex, ...(outOfStock.has(c.color_id) ? { outOfStock: true } : {}) };
@@ -93,7 +86,7 @@ export const handler = async (event) => {
     if (productsError) return json(500, { error: productsError.message });
 
     const productIds = (products || []).map((p) => p.id);
-    if (!productIds.length) return json(200, { products: [] }, CACHE_HEADERS);
+    if (!productIds.length) return json(200, { products: [] }, CATALOGUE_CACHE_HEADERS);
     const bundleProductIds = products.filter((product) => product.is_bundle).map((product) => product.id);
 
     const [
@@ -180,7 +173,7 @@ export const handler = async (event) => {
       products: (products || []).map((p) =>
         mapProduct({ ...p, bundle_items: bundleItemsByProduct[p.id] || [] }, { imagesByProduct, colorsByProduct, optionsByProduct, categoriesById, outOfStock })
       ),
-    }, CACHE_HEADERS);
+    }, CATALOGUE_CACHE_HEADERS);
   } catch (err) {
     console.error("products-catalog error:", err);
     return json(500, {

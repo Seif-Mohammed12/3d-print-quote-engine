@@ -38,6 +38,7 @@ const Gallery = () => {
                     <ProductPhoto
                       src={frame.src}
                       alt={`${frame.product.name}, photo ${frame.i + 1}`}
+                      sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                       className="aspect-[4/3] h-auto transition-opacity duration-300 group-hover:opacity-80"
                     />
                     <span className="block bg-background px-2 py-1.5 text-xs leading-snug">

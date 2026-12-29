@@ -52,12 +52,12 @@ afterEach(() => {
 });
 
 describe("products-catalog", () => {
-  it("returns products with their options and lets Netlify keep a short-lived copy", async () => {
+  it("returns products with their options and lets Netlify serve a kept copy while it fetches a new one", async () => {
     stubDatabase();
     const res = await load();
     expect(res.status).toBe(200);
     expect(res.body.products[0].optionGroups[0].values[0].label).toBe("AirPods Pro 3, 6 mm charger");
-    expect(res.headers["Netlify-CDN-Cache-Control"]).toMatch(/max-age=30, stale-while-revalidate=30/);
+    expect(res.headers["Netlify-CDN-Cache-Control"]).toMatch(/durable, max-age=60, stale-while-revalidate=86400/);
   });
 
   it("tries again when the database is briefly unavailable", async () => {

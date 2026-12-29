@@ -1,5 +1,6 @@
 import { getSupabaseForAdminDb, getSupabaseForAuthVerify } from "./supabase-admin.js";
 import { json } from "./http.js";
+import { unverifiedUserId } from "./token-user.js";
 
 function parseAllowedAdminEmails() {
   const raw = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || "";
@@ -41,17 +42,23 @@ export async function requireAdmin(event, { minRole } = {}) {
     return { ok: false, response: json(500, { error: "Server misconfigured: Supabase env vars are missing" }) };
   }
 
-  const { data, error } = await authClient.auth.getUser(token);
+  const supabase = getSupabaseForAdminDb(token);
+  // The database is far from this function, so look the role up while the token is being checked.
+  // The answer only counts if the check confirms the same user.
+  const claimedId = supabase ? unverifiedUserId(token) : null;
+  const [{ data, error }, claimedRole] = await Promise.all([
+    authClient.auth.getUser(token),
+    claimedId ? getDbAdminRole(supabase, claimedId) : null,
+  ]);
   if (error || !data?.user?.email) {
     return { ok: false, response: json(401, { error: "Invalid or expired token" }) };
   }
 
-  const supabase = getSupabaseForAdminDb(token);
   if (!supabase) {
     return { ok: false, response: json(500, { error: "Server misconfigured: Supabase env vars are missing" }) };
   }
 
-  let role = await getDbAdminRole(supabase, data.user.id);
+  let role = claimedId === data.user.id ? claimedRole : await getDbAdminRole(supabase, data.user.id);
   if (!role) {
     // Temporary compatibility fallback while teams migrate current admins to public.admin_users.
     // Only a confirmed email counts: otherwise anyone could sign up with an allowlisted

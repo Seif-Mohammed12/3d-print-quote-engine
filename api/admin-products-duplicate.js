@@ -1,5 +1,6 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody, hasTable } from "./_lib/schema.js";
 import { friendlyDbError, isUuidValue, uniqueSlug } from "./_lib/product-admin.js";
 
@@ -8,7 +9,7 @@ import { friendlyDbError, isUuidValue, uniqueSlug } from "./_lib/product-admin.j
  * groups and photos. Photos are copied to new storage files, so deleting either product never
  * removes the other's pictures.
  */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -114,4 +115,4 @@ export const handler = async (event) => {
   }
 
   return json(200, { product: copy, warnings });
-};
+});

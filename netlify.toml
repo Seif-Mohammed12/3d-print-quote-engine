@@ -16,6 +16,11 @@
 [functions."chat"]
   node_bundler = "esbuild"
 
+# Photos in the shop's own storage may be resized by Netlify's image service (see src/lib/photo-url.ts).
+# Only this one public folder: a wider rule would let anyone resize any picture on our account.
+[images]
+  remote_images = ['^https://yabagxxvhxwxciatiiud\.supabase\.co/storage/v1/object/public/product-images/.*']
+
 # Browser security headers for every response.
 [[headers]]
   for = "/*"

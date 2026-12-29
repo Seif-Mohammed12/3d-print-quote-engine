@@ -1,5 +1,6 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody, isMissingSchema, setupRequired } from "./_lib/schema.js";
 import { cleanText, isUuidValue, slugify } from "./_lib/product-admin.js";
 
@@ -7,7 +8,7 @@ import { cleanText, isUuidValue, slugify } from "./_lib/product-admin.js";
  * Create or rename a category (manager or admin). Body: { id?, name, slug? }.
  * The slug is the category's address in shop links (/products?category=slug).
  */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -46,4 +47,4 @@ export const handler = async (event) => {
     .single();
   if (error) return json(500, { error: error.message });
   return json(200, { category: data });
-};
+});

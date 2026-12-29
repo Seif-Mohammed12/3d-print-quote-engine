@@ -17,7 +17,7 @@ export const handler = async (event) => {
 
   const { supabase } = auth;
 
-  const [products, colorLibrary, images, colors, bundleItems, categories, optionGroups, optionValues] = await Promise.all([
+  const [products, colorLibrary, images, colors, bundleItems, categories, optionGroups, optionValues, colourFlags] = await Promise.all([
     supabase.from("products").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: false }),
     supabase.from("color_library").select("*").order("sort_order", { ascending: true }).order("name", { ascending: true }),
     supabase.from("product_images").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
@@ -26,6 +26,7 @@ export const handler = async (event) => {
     supabase.from("product_categories").select("*").order("sort_order", { ascending: true }).order("name", { ascending: true }),
     supabase.from("product_option_groups").select("*").order("sort_order", { ascending: true }),
     supabase.from("product_option_values").select("*").order("sort_order", { ascending: true }),
+    hasColumn(supabase, "color_library", "out_of_stock").catch(() => false),
   ]);
 
   for (const res of [products, colorLibrary, images, colors, bundleItems]) {
@@ -33,13 +34,6 @@ export const handler = async (event) => {
   }
   for (const res of [categories, optionGroups, optionValues]) {
     if (res.error && !isMissingSchema(res.error)) return json(500, { error: res.error.message });
-  }
-
-  let colourFlags = false;
-  try {
-    colourFlags = await hasColumn(supabase, "color_library", "out_of_stock");
-  } catch {
-    colourFlags = false;
   }
 
   return json(200, {

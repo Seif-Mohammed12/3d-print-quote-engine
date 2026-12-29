@@ -1,7 +1,8 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -22,5 +23,5 @@ export const handler = async (event) => {
   const { error } = await supabase.from("product_colors").delete().eq("id", id);
   if (error) return json(500, { error: error.message });
   return json(200, { success: true });
-};
+});
 

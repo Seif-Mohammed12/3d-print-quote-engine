@@ -1,5 +1,6 @@
 import { json } from "./_lib/http.js";
 import { requireAdmin } from "./_lib/admin-auth.js";
+import { refreshesCatalogue } from "./_lib/catalogue-cache.js";
 import { parseJsonBody, isMissingSchema, setupRequired } from "./_lib/schema.js";
 import { cleanText, isUuidValue } from "./_lib/product-admin.js";
 
@@ -67,7 +68,7 @@ function validate(groups) {
  * Body: { productId, groups: [{ id?, name, displayType, isRequired, values: [{ id?, label, swatchHex,
  * priceDelta, gramsDelta, isAvailable }] }] }. "text" groups have no values. Removed values unlink their photos automatically.
  */
-export const handler = async (event) => {
+export const handler = refreshesCatalogue(async (event) => {
   if (event.httpMethod === "OPTIONS") return json(200, { ok: true });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -113,4 +114,4 @@ export const handler = async (event) => {
   if (vErr) return json(500, { error: vErr.message });
 
   return json(200, { groups: groups || [], values: values || [] });
-};
+});

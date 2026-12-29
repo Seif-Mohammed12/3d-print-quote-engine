@@ -19,7 +19,7 @@ export default function CatalogueRow({ product, catalogueNo }: CatalogueRowProps
       <span className="hidden text-sm text-ink md:block">{catalogueNo}</span>
       <span className="block aspect-[4/3] w-full overflow-hidden bg-black">
         {product.images[0] ? (
-          <ProductPhoto src={product.images[0]} alt="" />
+          <ProductPhoto src={product.images[0]} alt="" sizes="112px" />
         ) : (
           <span className="block h-full bg-card" aria-hidden="true" />
         )}
