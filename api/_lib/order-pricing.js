@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { bostaDelivery } from "../../shared/bosta.js";
 import { PAYMENT_CHOICES, PAYMENT_METHODS } from "../../shared/order-deposit.js";
 
 // Server-side validation and pricing for orders. The browser's prices, names and totals are
@@ -67,8 +68,8 @@ export function validateCustomer(raw) {
 }
 
 export function validateShipping(raw) {
-  const method = raw?.method === "aramex" ? "aramex" : raw?.method === "pickup" ? "pickup" : null;
-  if (!method) return { error: "Choose pickup or Aramex delivery." };
+  const method = ["bosta", "pickup"].includes(raw?.method) ? raw.method : null;
+  if (!method) return { error: "Choose pickup or Bosta delivery. If you don't see Bosta, refresh the page." };
   if (method === "pickup") return { value: { method, provider: "Pickup", cost: 0, address: null } };
 
   const address = {
@@ -77,11 +78,20 @@ export function validateShipping(raw) {
     city: cleanText(raw?.address?.city, LIMITS.city),
     governorate: cleanText(raw?.address?.governorate, LIMITS.city),
   };
-  if (!address.line1 || !address.city || !address.governorate) {
-    return { error: "Please fill in your shipping address." };
-  }
-  // Aramex cost is confirmed with the customer after the order, so it is recorded as 0 here.
-  return { value: { method, provider: "Aramex", cost: 0, address } };
+  if (!address.line1) return { error: "Please fill in your street and building." };
+  const delivery = bostaDelivery(address.governorate, address.city);
+  if (delivery.error) return { error: delivery.error };
+  const { governorate, area, cost, partial } = delivery.value;
+  // The price comes from our own list, never from the request. It is 0 where the studio confirms it.
+  return {
+    value: {
+      method,
+      provider: "Bosta",
+      cost,
+      address: { ...address, city: area, governorate },
+      ...(partial ? { checkArea: true } : {}),
+    },
+  };
 }
 
 export function validatePayment(raw) {
@@ -213,10 +223,11 @@ export function effectiveUnitPrice(row) {
  * `productsById` maps product id -> products row; `bundleItemsByProduct` maps bundle id -> [{productId,name,slug,qty}].
  * `extras.optionsByProduct` maps product id -> option groups (see resolveOptions);
  * `extras.coloursByProduct` maps product id -> { primary: [...], secondary: [...] } product_colors
- * rows, each with `out_of_stock` from the colour library. Both are optional so older callers work.
+ * rows, each with `out_of_stock` from the colour library; `extras.shippingCost` is the delivery price.
+ * All are optional so older callers work.
  */
 export function priceProductOrder(requested, productsById, bundleItemsByProduct = {}, extras = {}) {
-  const { optionsByProduct = {}, coloursByProduct = null } = extras;
+  const { optionsByProduct = {}, coloursByProduct = null, shippingCost = 0 } = extras;
   const items = [];
   let subtotal = 0;
 
@@ -270,7 +281,7 @@ export function priceProductOrder(requested, productsById, bundleItemsByProduct 
   return {
     value: {
       items,
-      totals: { subtotal, shipping: 0, total: subtotal, currency: "EGP" },
+      totals: { subtotal, shipping: shippingCost, total: toMoney(subtotal + shippingCost), currency: "EGP" },
     },
   };
 }

@@ -4,6 +4,7 @@ import CartLine from "@/components/cart/CartLine";
 import { useCartProducts } from "@/hooks/use-cart-products";
 import { useCart } from "@/lib/cart-context";
 import { formatEGP } from "@/lib/catalog-format";
+import { DELIVERY_PRICE_RANGE } from "../../shared/delivery.js";
 
 export default function ProductCart() {
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export default function ProductCart() {
                   {[
                     ["Printed", "To order, in about 48 hours"],
                     ["Pay", "50% deposit, by InstaPay, Telda or mobile wallet"],
-                    ["Delivery", "Aramex, cost confirmed after you order, or free pickup in New Cairo"],
+                    ["Delivery", `Bosta, ${DELIVERY_PRICE_RANGE} for most areas, or free pickup in New Cairo`],
                   ].map(([term, text]) => (
                     <div key={term} className="grid grid-cols-[88px_1fr] gap-4 py-3 last:pb-0">
                       <dt className="text-muted-foreground">{term}</dt>

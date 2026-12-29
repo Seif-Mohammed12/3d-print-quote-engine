@@ -1,7 +1,7 @@
 import { brandCatalog, type BrandId, type SelectedOption } from "@/lib/brand-catalog";
 import { getCachedProduct } from "@/lib/runtime-product-cache";
 
-export type ShippingMethod = "pickup" | "aramex";
+export type ShippingMethod = "pickup" | "bosta";
 export type { PaymentMethodId as PaymentMethod } from "../../shared/order-deposit.js";
 
 export type ProductOrderDraft = {

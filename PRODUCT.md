@@ -26,7 +26,7 @@ A small, real maker's studio in Egypt that designs and prints its own objects, i
 ## Operating Context
 
 - Traffic arrives from Instagram/Facebook links, mostly on phones, often on mobile data.
-- Ordering: product cart → checkout with pickup (free) or Aramex delivery (cost confirmed after order), payment by cash on delivery or InstaPay.
+- Ordering: product cart → checkout with pickup (free) or Bosta delivery (priced by governorate at checkout), with a 50% deposit by InstaPay, Telda or mobile wallet.
 - Custom work: STL upload → automatic volume/weight analysis → instant quote, or a quote request form.
 - Contact through the contact page, phone and WhatsApp.
 

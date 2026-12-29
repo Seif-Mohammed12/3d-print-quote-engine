@@ -1,14 +1,61 @@
-// How the website and the emails word the delivery cost, until delivery prices are set.
+// Delivery prices, and how the website and the emails word the delivery cost.
+// Bosta delivers new orders. Orders from before that say Aramex and have no cost in their total.
+
+/**
+ * What a customer pays for one order, in EGP. From Bosta's list price for a small or medium parcel
+ * on 2026-12-29 (102, 108, 116 and 147 before VAT), plus 14% VAT, rounded up to the next 5 or 10.
+ * To change a price, change it here: checkout, the server, the assistant and the pages all follow.
+ * Bosta's documents put Beheira with Alexandria, but its live list puts it with the Delta, as here.
+ */
+export const DELIVERY_GROUPS = [
+  { price: 120, governorates: ["Cairo", "Giza"] },
+  { price: 125, governorates: ["Alexandria"] },
+  {
+    price: 135,
+    governorates: [
+      "Beheira", "Dakahlia", "Damietta", "Gharbia", "Ismailia", "Kafr El Sheikh", "Monufia", "Port Said", "Qalyubia", "Sharqia", "Suez",
+    ],
+  },
+  { price: 170, governorates: ["Aswan", "Asyut", "Beni Suef", "Faiyum", "Luxor", "Matrouh", "Minya", "Qena", "Red Sea", "Sohag"] },
+];
+
+/** Bosta delivers to these, but its public price list doesn't say for how much. */
+export const PRICE_ON_REQUEST = ["New Valley", "North Coast", "South Sinai"];
+
+const prices = DELIVERY_GROUPS.map((g) => g.price);
+export const DELIVERY_PRICE_RANGE = `${Math.min(...prices)} to ${Math.max(...prices)} EGP`;
+
+/** The price for a governorate, or null when the studio has to confirm it. */
+export function deliveryPrice(governorate) {
+  return DELIVERY_GROUPS.find((g) => g.governorates.includes(governorate))?.price ?? null;
+}
+
+/** The courier's name, or "" for pickup and anything else. */
+export function courierName(method) {
+  return method === "bosta" ? "Bosta" : method === "aramex" ? "Aramex" : "";
+}
+
+/** "Pickup", "Bosta" or "Aramex". */
+export function deliveryLabel(method) {
+  return method === "pickup" ? "Pickup" : courierName(method);
+}
 
 /** Words for an order with no delivery cost in its total, or "" when there is a cost to show. */
 export function deliveryCostNote(method, cost) {
   if (Number(cost) > 0) return "";
   if (method === "pickup") return "Free (pickup)";
-  if (method === "aramex") return "Not included yet";
+  if (courierName(method)) return "Not included yet";
   return "";
 }
 
 /** The label beside an order's total. */
 export function totalLabel(method, cost) {
-  return method === "aramex" && !(Number(cost) > 0) ? "Total before delivery" : "Total";
+  return courierName(method) && !(Number(cost) > 0) ? "Total before delivery" : "Total";
+}
+
+/** When the rest of the money is due, and whether delivery is in it. `money` formats an amount. */
+export function restDue({ balance, method, cost, money = (n) => `${n} EGP` }) {
+  if (method === "pickup") return `The other ${money(balance)} is due at pickup.`;
+  if (Number(cost) > 0) return `The other ${money(balance)}, which includes ${money(Number(cost))} for delivery, is due before we ship.`;
+  return `The other ${money(balance)}, plus delivery, is due before we ship.`;
 }

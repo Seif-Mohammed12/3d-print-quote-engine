@@ -118,6 +118,19 @@ describe("delivery in order emails", () => {
   const order = (method: string) => ({
     orderCode: "PO-1", customer: { name: "A" }, items: [], shipping: { method, address: null }, payment: { method: "instapay" }, totals: { subtotal: 500, shipping: 0, total: 500 },
   });
+  it("shows Bosta's price, inside the total and the rest", () => {
+    const paid = {
+      ...order("bosta"),
+      payment: { method: "instapay", deposit: { percent: 50, amount: 250, balance: 370 } },
+      totals: { subtotal: 500, shipping: 120, total: 620 },
+    };
+    for (const build of [buildAdminOrderHtml, buildCustomerOrderHtml]) {
+      expect(build(paid as never)).toContain("Shipping: EGP120");
+      expect(build(paid as never)).toContain("Total: EGP620");
+      expect(build(order("bosta") as never)).toContain("Shipping: Not included yet");
+    }
+    expect(buildCustomerOrderHtml(paid as never)).toContain("The other EGP370, which includes EGP120 for delivery, is due before we ship.");
+  });
   it("never calls Aramex free", () => {
     for (const build of [buildAdminOrderHtml, buildCustomerOrderHtml]) {
       const aramex = build(order("aramex") as never);

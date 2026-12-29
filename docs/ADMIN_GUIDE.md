@@ -77,7 +77,7 @@ Each row shows the order code (opens the drawer), status, the reason, customer, 
 
 **Orders by status**: six tiles (Pending … Cancelled) with counts. Each tile opens Orders filtered to that status.
 
-**Online revenue** (right column): **Last 7 days** and **{Month} so far**, each with an order count. It counts website product orders placed in the period, excluding cancelled ones. Aramex fees are confirmed after ordering and aren't included. Offline sales are in Insights.
+**Online revenue** (right column): **Last 7 days** and **{Month} so far**, each with an order count. It counts website product orders placed in the period, excluding cancelled ones. They include Bosta delivery charged at checkout, but not delivery fees confirmed later. Offline sales are in Insights.
 
 **Due next** appears once production fields are set up: the next 5 open orders with a future due date.
 
@@ -137,7 +137,7 @@ Slides in from the right. The URL includes the order, so a link opens straight t
 |---|---|
 | **Status** | Status badge, overdue warning, **Change to** dropdown (managers and admins) |
 | **Customer** | Name; **email** (opens your mail app), **phone** (dials), **WhatsApp** (opens a chat, shown when the phone has at least 10 digits); the customer's own notes; "Signed-in customer" or "Guest checkout" |
-| **Delivery and payment** | Pickup or Aramex (Aramex fee "confirmed after ordering"), the address, and the payment method (cash on delivery or InstaPay) |
+| **Delivery and payment** | Pickup or Bosta with its fee (older orders say Aramex, with no fee), the address and a warning when Bosta doesn't reach all of the area, and the payment method (cash on delivery or InstaPay) |
 | **Items** | Each line: quantity × name, "Bundle" tag, colour (and accent), each chosen option with its price change, bundle contents, unit price, line subtotal. Then subtotal, delivery and total |
 | **Production and notes** | Due date · Print time (hours and minutes) · Material (PLA/PETG) · Filament used (g) · Filament colour · Printer · **Internal notes** (customers never see these). Has **Save** and **Discard** buttons |
 | **Status history** | Each status change with its time, recorded by the database. It does **not** record who made the change |
@@ -309,7 +309,7 @@ In the shop, `/products?category=<slug>` filters by category. Before the migrati
 - **Website sales:** Revenue, Orders, Average order and Items sold for non-cancelled website orders. A comparison with the previous period of the same length is shown only when there's a full previous period of data; otherwise it says there isn't one yet.
 - **Orders by status** for the range.
 - **Top products** by quantity, with revenue from line totals.
-- **Delivery and payment:** pickup vs Aramex, cash on delivery vs InstaPay.
+- **Delivery and payment:** pickup vs Bosta (and Aramex for older orders), cash on delivery vs InstaPay.
 - **Offline sales (entered by hand):** revenue and count from the sales ledger, kept apart from website figures, with a **Manage offline sales** link.
 - **Not available yet:** lists metrics that can't honestly be calculated, with the reason. *Filament used* shows only what's recorded on completed orders and never estimates the rest. *Margin per gram*, *Quote conversion*, *Turnaround time* and *Printer utilisation* say what data each would need.
 
@@ -377,4 +377,5 @@ Code lives in `src/pages/admin/` (pages), `src/components/admin/` (shell, palett
 - **Quotes aren't connected** (see section 5).
 - **No admin-user management screen.**
 - **Stock doesn't limit sales.**
-- **Aramex fees** aren't in totals; they're confirmed with the customer after ordering.
+- **Some delivery fees aren't in totals:** New Valley, North Coast and South Sinai have no set price, and older Aramex orders have none either. Confirm those with the customer.
+- **Delivery prices are in the code** (`shared/delivery.js`), one flat price per order whatever its size. Bosta charges more for bulky parcels.

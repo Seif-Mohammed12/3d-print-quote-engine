@@ -49,7 +49,7 @@ const text = (value) => (typeof value === "string" && value ? value : null);
 
 export function publicOrder(order, items, history) {
   const isQuote = order.order_type === "quote";
-  const method = ["pickup", "aramex"].includes(order.shipping?.method) ? order.shipping.method : null;
+  const method = ["pickup", "bosta", "aramex"].includes(order.shipping?.method) ? order.shipping.method : null;
   // The first time the order reached each status.
   const reached = {};
   for (const h of history) reached[h.new_status] ||= h.created_at;

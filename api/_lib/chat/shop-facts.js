@@ -1,3 +1,5 @@
+import { DELIVERY_GROUPS, PRICE_ON_REQUEST } from "../../../shared/delivery.js";
+
 // What the assistant may say about the shop, besides the catalogue. Each fact comes from a page
 // of the site, or from the owner where marked; if that changes, change it here too. Anything
 // missing from this list the assistant answers with "not sure" and an offer of WhatsApp.
@@ -7,7 +9,8 @@ export const SHOP_FACTS = [
   "Products are printed to order in the colours the customer picks.",
   // src/pages/Home.tsx, src/pages/ProductDetail.tsx, src/pages/ProductCheckout.tsx
   "Printing usually takes about 48 hours. Delivery time is extra. The studio confirms the timing after the order.",
-  "Delivery is by Aramex. The delivery cost is confirmed after the order; there is no fixed price to quote. Which cities and areas are covered is not listed.",
+  `Delivery is by Bosta. The price is per order and depends on the governorate: ${DELIVERY_GROUPS.map((g) => `${g.governorates.join(", ")}: ${g.price} EGP`).join("; ")}. For ${PRICE_ON_REQUEST.join(", ")}, the studio confirms the price after the order. Bosta does not deliver to North Sinai, or to some places in other governorates. Checkout lists the areas it reaches.`,
+  "The deposit is 50% of the products, without delivery. Delivery is paid with the rest.",
   "Pickup in New Cairo is free, by arrangement.",
   "Customers order on the website: open the product page, choose a colour, add to cart and check out. No account is needed.",
   // src/pages/Services.tsx
@@ -19,7 +22,7 @@ export const SHOP_FACTS = [
   "The deposit is NON-REFUNDABLE, also when the customer cancels. The one exception: if the studio cancels the order, for example because it cannot make it, the deposit is refunded in full. If an item arrives defective, the customer should contact the studio within 7 days of delivery.",
   "Payment is by InstaPay, Telda or mobile wallet. Cash, cash on delivery and online card payment are not accepted.",
   "For shop orders, the payment details appear after the customer places the order. They pay the deposit, then send the screenshot with the order number on WhatsApp. Orders without a deposit after 48 hours may be cancelled. For custom prints, the studio arranges the deposit on WhatsApp.",
-  "The rest, plus any delivery cost, is paid before the studio ships the order, or when the customer picks it up.",
+  "The rest, with the delivery cost, is paid before the studio ships the order, or when the customer picks it up.",
   "Custom prints can start from an STL file, a sketch, a photo or measurements. The studio can help with the design.",
   "Bulk orders for events, shops, teams and giveaways are possible; the studio quotes them.",
   "Customers who already have an STL file can also upload it on the website's /quote page and see a price there.",

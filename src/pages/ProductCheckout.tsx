@@ -22,7 +22,8 @@ import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { DepositNotice } from "@/components/DepositPanel";
 import { PAYMENT_METHODS, depositFor } from "../../shared/order-deposit.js";
-import { deliveryCostNote, totalLabel } from "../../shared/delivery.js";
+import { BOSTA_GOVERNORATES, bostaDelivery, findArea, findGovernorate } from "../../shared/bosta.js";
+import { DELIVERY_PRICE_RANGE, deliveryCostNote, deliveryPrice, totalLabel } from "../../shared/delivery.js";
 import { sessionStore } from "@/lib/storage";
 
 type CheckoutMode = "loading" | "single" | "cart" | "empty";
@@ -98,6 +99,7 @@ export default function ProductCheckout() {
 
       if (cancelled) return;
 
+      const savedGovernorate = findGovernorate(data?.governorate);
       setCustomer((prev) => ({
         ...prev,
         name: prev.name || data?.full_name || user.user_metadata?.full_name || "",
@@ -105,8 +107,8 @@ export default function ProductCheckout() {
         phone: prev.phone || data?.phone || "",
         addressLine1: prev.addressLine1 || data?.address_line1 || "",
         addressLine2: prev.addressLine2 || data?.address_line2 || "",
-        city: prev.city || data?.city || "",
-        governorate: prev.governorate || data?.governorate || "",
+        // Saved addresses are free text: keep only what is on Bosta's list, and let the customer pick the rest.
+        ...(prev.governorate ? {} : { governorate: savedGovernorate?.name || "", city: findArea(savedGovernorate, data?.city)?.name || "" }),
       }));
     };
 
@@ -216,10 +218,14 @@ export default function ProductCheckout() {
 
   const subtotal = checkoutMode === "cart" ? cartSubtotal : singleSubtotal;
 
-  // For now, treat shipping cost as "to be confirmed" (especially for Aramex).
-  const shippingCost = 0;
+  const governorate = findGovernorate(customer.governorate);
+  const area = findArea(governorate, customer.city);
+  // The server works this out again from the same list. 0 means pickup, or a price we confirm later.
+  const shippingCost = shipping === "bosta" && governorate ? deliveryPrice(governorate.name) ?? 0 : 0;
   const total = subtotal + shippingCost;
-  const deposit = depositFor(total);
+  const deposit = depositFor(subtotal, shippingCost);
+  const shippingText =
+    shipping === "bosta" && !governorate ? "Choose your governorate" : deliveryCostNote(shipping, shippingCost) || `${shippingCost} EGP`;
 
   const cartPending = checkoutMode === "cart" && cartQueries.some((q) => q.isPending);
   const cartReady = checkoutMode === "cart" && !cartPending;
@@ -320,15 +326,16 @@ export default function ProductCheckout() {
     );
   }
 
-  const requiresAddress = shipping === "aramex";
+  const requiresAddress = shipping === "bosta";
 
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
     if (requiresAddress) {
-      if (!customer.addressLine1 || !customer.city || !customer.governorate) {
-        toast.error("Please fill in your shipping address.");
+      const problem = customer.addressLine1.trim() ? bostaDelivery(customer.governorate, customer.city).error : "Please fill in your street and building.";
+      if (problem) {
+        toast.error(problem);
         return;
       }
     }
@@ -337,10 +344,10 @@ export default function ProductCheckout() {
     try {
       const shippingPayload = {
         method: shipping,
-        provider: shipping === "aramex" ? "Aramex" : "Pickup",
+        provider: shipping === "bosta" ? "Bosta" : "Pickup",
         cost: shippingCost,
         address:
-          shipping === "aramex"
+          shipping === "bosta"
             ? {
                 line1: customer.addressLine1,
                 line2: customer.addressLine2,
@@ -525,7 +532,7 @@ export default function ProductCheckout() {
                     <div className="flex items-center justify-between text-sm pt-1">
                       <span className="text-muted-foreground">Shipping</span>
                       <span className="text-foreground font-medium">
-                        {shipping === "pickup" ? "Pickup (free)" : "Aramex (to be confirmed)"}
+                        {shipping === "pickup" ? shippingText : `Bosta: ${shippingText}`}
                       </span>
                     </div>
                   </div>
@@ -568,7 +575,7 @@ export default function ProductCheckout() {
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Shipping</span>
                       <span className="text-foreground font-medium">
-                        {shipping === "pickup" ? "Pickup (free)" : "Aramex (to be confirmed)"}
+                        {shipping === "pickup" ? shippingText : `Bosta: ${shippingText}`}
                       </span>
                     </div>
                   </>
@@ -589,6 +596,7 @@ export default function ProductCheckout() {
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
+                        aria-pressed={shipping === "pickup"}
                         onClick={() => setShipping("pickup")}
                         className={`p-3 rounded-lg text-sm transition-all ${
                           shipping === "pickup"
@@ -600,16 +608,20 @@ export default function ProductCheckout() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setShipping("aramex")}
+                        aria-pressed={shipping === "bosta"}
+                        onClick={() => setShipping("bosta")}
                         className={`p-3 rounded-lg text-sm transition-all ${
-                          shipping === "aramex"
+                          shipping === "bosta"
                             ? "bg-primary/15 border border-primary/50 text-foreground"
                             : "bg-secondary border border-border text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        Aramex
+                        Bosta delivery
                       </button>
                     </div>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Pickup is free, in New Cairo. Delivery is {DELIVERY_PRICE_RANGE} for most areas.
+                    </p>
                   </div>
 
                   <div>
@@ -675,9 +687,52 @@ export default function ProductCheckout() {
                   <>
                     <h3 className="font-heading font-semibold text-foreground">Shipping address</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="governorate" className="text-sm font-medium text-foreground mb-1.5 block">Governorate *</label>
+                        <select
+                          id="governorate"
+                          required
+                          value={governorate?.name || ""}
+                          onChange={(e) => setCustomer({ ...customer, governorate: e.target.value, city: "" })}
+                          className="w-full min-h-11 px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        >
+                          <option value="">Choose your governorate</option>
+                          {BOSTA_GOVERNORATES.map((g) => (
+                            <option key={g.name} value={g.name} disabled={g.areas.length === 0}>
+                              {g.name} · {g.ar}
+                              {g.areas.length === 0 ? " (no delivery)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="area" className="text-sm font-medium text-foreground mb-1.5 block">Area *</label>
+                        <select
+                          id="area"
+                          required
+                          disabled={!governorate}
+                          value={area?.name || ""}
+                          onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
+                          className="w-full min-h-11 px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60"
+                        >
+                          <option value="">{governorate ? "Choose your area" : "Choose the governorate first"}</option>
+                          {governorate?.areas.map(([name, arabic]) => (
+                            <option key={name} value={name}>
+                              {name} · {arabic}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <p className="text-xs text-muted-foreground md:col-span-2" role="status">
+                        {area?.partial
+                          ? `Bosta doesn't reach every place in ${area.name}. We'll check your address and message you if there's a problem.`
+                          : "These are the areas Bosta delivers to. Can't find yours? Ask us on WhatsApp before you order."}
+                      </p>
                       <div className="md:col-span-2">
-                        <label className="text-sm font-medium text-foreground mb-1.5 block">Address line 1 *</label>
+                        <label htmlFor="address-line1" className="text-sm font-medium text-foreground mb-1.5 block">Address line 1 *</label>
                         <input
+                          id="address-line1"
+                          required
                           value={customer.addressLine1}
                           onChange={(e) => setCustomer({ ...customer, addressLine1: e.target.value })}
                           className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -691,24 +746,6 @@ export default function ProductCheckout() {
                           onChange={(e) => setCustomer({ ...customer, addressLine2: e.target.value })}
                           className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                           placeholder="Landmark, floor, etc."
-                        />
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium text-foreground mb-1.5 block">City *</label>
-                        <input
-                          value={customer.city}
-                          onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
-                          className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          placeholder="City"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium text-foreground mb-1.5 block">Governorate *</label>
-                        <input
-                          value={customer.governorate}
-                          onChange={(e) => setCustomer({ ...customer, governorate: e.target.value })}
-                          className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-                          placeholder="Governorate"
                         />
                       </div>
                     </div>
@@ -726,7 +763,7 @@ export default function ProductCheckout() {
                   />
                 </div>
 
-                <DepositNotice deposit={deposit} />
+                <DepositNotice deposit={deposit} delivery={{ method: shipping, cost: shippingCost }} />
 
                 <button
                   type="submit"
@@ -752,7 +789,7 @@ export default function ProductCheckout() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Shipping</span>
-                    <span className="text-foreground">{deliveryCostNote(shipping, shippingCost) || `${shippingCost.toFixed(0)} EGP`}</span>
+                    <span className="text-foreground">{shippingText}</span>
                   </div>
                 </div>
 
@@ -767,13 +804,15 @@ export default function ProductCheckout() {
                     <span>{deposit.amount.toFixed(0)} EGP</span>
                   </div>
                   <div className="flex justify-between gap-3 text-muted-foreground">
-                    <span>{shipping === "aramex" ? "Due before shipping, plus delivery" : "Due at pickup"}</span>
+                    <span>{shipping === "pickup" ? "Due at pickup" : shippingCost > 0 ? "Due before shipping" : "Due before shipping, plus delivery"}</span>
                     <span className="shrink-0">{deposit.balance.toFixed(0)} EGP</span>
                   </div>
                 </div>
 
                 <p className="text-xs text-muted-foreground bg-primary/10 p-3 rounded-lg">
-                  We’ll confirm production time and shipping cost after we receive your request.
+                  {shipping === "bosta" && governorate && !shippingCost
+                    ? `We’ll confirm the production time and the delivery cost to ${governorate.name} after we receive your order.`
+                    : "We’ll confirm the production time after we receive your order."}
                 </p>
               </motion.div>
             </div>
