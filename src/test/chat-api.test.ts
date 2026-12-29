@@ -6,6 +6,7 @@ import { ProviderError } from "../../api/_lib/chat/gemini.js";
 import { maskPersonalData } from "../../api/_lib/chat/mask.js";
 import { checkRateLimit, hashVisitor, visitorIp } from "../../api/_lib/chat/rate-limit.js";
 import { hasUnknownPercentage, whatsappMessage } from "../../api/_lib/chat/respond.js";
+import { PRODUCT_DETAILS } from "../../api/_lib/chat/product-details.js";
 import { customerLanguage } from "../../api/_lib/chat/language.js";
 import { buildSystemPrompt } from "../../api/_lib/chat/system-prompt.js";
 import { UNAVAILABLE_MESSAGE, whatsappLink } from "../../shared/assistant.js";
@@ -266,6 +267,17 @@ describe("catalogue and drafts", () => {
     expect(db.calls).toHaveLength(2);
     await getCatalogue(settings, { client: db, now: 301_000 });
     expect(db.calls).toHaveLength(4);
+  });
+});
+
+describe("sizes and fit", () => {
+  it("gives the AI a published product's size, and never a draft's", async () => {
+    const rows = [row({ slug: "onami-stand" }), row({ slug: "lumo-stand", is_published: false }), row({ slug: "no-size-yet" })];
+    const entries = await fetchCatalogue(chatSettings(ENV), fakeDb(rows));
+    expect(entries.map((e) => [e.forPrompt.slug, e.forPrompt.sizeAndFit])).toEqual([
+      ["onami-stand", PRODUCT_DETAILS["onami-stand"]],
+      ["no-size-yet", undefined],
+    ]);
   });
 });
 

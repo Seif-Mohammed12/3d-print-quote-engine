@@ -84,13 +84,14 @@ export function firstAvailableColorId(colors: Product["primaryColors"]) {
   return (colors.find((c) => !c.outOfStock) || colors[0])?.id || "";
 }
 
-/** groupId → chosen valueId, or the typed text ("" for none). Required groups start on their first available value. */
+/** groupId → chosen valueId, or the typed text ("" for none). Required buttons and swatches start on their first available value.
+ * Dropdowns start empty: their other values are hidden, so a preselected one is easy to order by mistake. */
 export type OptionSelection = Record<string, string>;
 
 export function defaultOptionSelection(product: Pick<Product, "optionGroups">): OptionSelection {
   const sel: OptionSelection = {};
   for (const g of product.optionGroups || []) {
-    sel[g.id] = g.isRequired ? g.values.find((v) => v.isAvailable)?.id || "" : "";
+    sel[g.id] = g.isRequired && g.displayType !== "dropdown" ? g.values.find((v) => v.isAvailable)?.id || "" : "";
   }
   return sel;
 }
@@ -134,11 +135,16 @@ export function optionTextProblem(group: Pick<ProductOptionGroup, "name" | "maxL
   return "";
 }
 
+/** Lower case, except names like "AirPods" or "USB". */
+function plainCase(name: string) {
+  return name.replace(/\b[A-Z][a-z]*\b/g, (word) => word.toLowerCase());
+}
+
 /** Why these choices can't go in the cart yet, or "". */
 export function optionsBlockedReason(product: Pick<Product, "optionGroups">, selection: OptionSelection) {
   const missing = missingRequiredOptions(product, selection);
   if (missing.length) {
-    const names = (text: boolean) => missing.filter((g) => (g.displayType === "text") === text).map((g) => g.name.toLowerCase()).join(" and ");
+    const names = (text: boolean) => missing.filter((g) => (g.displayType === "text") === text).map((g) => plainCase(g.name)).join(" and ");
     const parts = [names(false) && `choose ${names(false)}`, names(true) && `enter ${names(true)}`].filter(Boolean).join(" and ");
     return parts.charAt(0).toUpperCase() + parts.slice(1);
   }
