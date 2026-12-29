@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCart } from "@/lib/cart-context";
@@ -29,8 +28,7 @@ type QuickAddProductDialogProps = {
 };
 
 export default function QuickAddProductDialog({ brand, product, open, onOpenChange }: QuickAddProductDialogProps) {
-  const { addProductToCart } = useCart();
-  const navigate = useNavigate();
+  const { addProductToCart, setCartOpen } = useCart();
   const [primaryColorId, setPrimaryColorId] = useState("");
   const [secondaryColorId, setSecondaryColorId] = useState("");
   const [optionSelection, setOptionSelection] = useState<OptionSelection>({});
@@ -126,7 +124,7 @@ export default function QuickAddProductDialog({ brand, product, open, onOpenChan
                   onOpenChange(false);
                   toast.success(`Added ${product.name}`, {
                     description: [selectedPrimary?.name, selectedSecondary?.name, ...options.map((o) => o.valueLabel)].filter(Boolean).join(" / "),
-                    action: { label: "View cart", onClick: () => navigate("/product-cart") },
+                    action: { label: "View cart", onClick: () => setCartOpen(true) },
                   });
                 }}
                 className="btn-primary w-full"
