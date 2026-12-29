@@ -70,8 +70,9 @@ export async function handleChat(event, deps = {}) {
     return send(200, answer);
   } catch (err) {
     // The code only: provider and database messages can repeat what the customer wrote.
-    log("failed", startedAt, { code: String(err?.code || err?.name || "unknown").slice(0, 40) });
-    return send(503, { code: "UNAVAILABLE", error: UNAVAILABLE_MESSAGE });
+    const reason = String(err?.code || err?.name || "unknown").slice(0, 40);
+    log("failed", startedAt, { code: reason });
+    return send(503, { code: "UNAVAILABLE", error: UNAVAILABLE_MESSAGE, reason });
   }
 }
 

@@ -11,6 +11,11 @@
   RESEND_FROM_EMAIL = "@resend_from_email"
   ADMIN_EMAIL = "@admin_email"
 
+# The default packager breaks the Google Gemini SDK: it rewrites its .mjs file as CommonJS, which
+# Node then refuses to load ("module is not defined in ES module scope").
+[functions."chat"]
+  node_bundler = "esbuild"
+
 # Browser security headers for every response.
 [[headers]]
   for = "/*"

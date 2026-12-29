@@ -35,6 +35,12 @@ describe("Gemini adapter", () => {
     expect(String(err)).not.toContain("echoes");
   });
 
+  it("names a badly pasted key instead of calling it a connection problem", async () => {
+    const bad = generateReply([{ role: "user", content: "a" }], { ...context, apiKey: "abc\n" });
+    await expect(bad).rejects.toMatchObject({ code: "key_format", retryable: false });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("treats timeouts, cut-off answers and broken JSON as worth one more try", async () => {
     create.mockRejectedValueOnce(Object.assign(new Error("x"), { name: "RequestTimeoutError" }));
     await expect(run()).rejects.toMatchObject({ code: "timeout", retryable: true });
