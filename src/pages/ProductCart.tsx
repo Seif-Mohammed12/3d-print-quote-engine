@@ -1,187 +1,81 @@
-import { Trash2 } from "lucide-react";
-import Layout from "@/components/Layout";
-import SectionHeading from "@/components/SectionHeading";
-import { useCart } from "@/lib/cart-context";
-import { getProduct } from "@/lib/product-order";
 import { Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { useMemo } from "react";
-import { useQueries } from "@tanstack/react-query";
-import { fetchPublicProducts, mapDbProductToLegacyProduct } from "@/lib/products-api";
-import { cacheProducts } from "@/lib/runtime-product-cache";
-import type { BrandId, Product } from "@/lib/brand-catalog";
+import Layout from "@/components/Layout";
+import CartLine from "@/components/cart/CartLine";
+import { useCartProducts } from "@/hooks/use-cart-products";
+import { useCart } from "@/lib/cart-context";
+import { formatEGP } from "@/lib/catalog-format";
 
 export default function ProductCart() {
   const navigate = useNavigate();
-  const { productCart, removeProductFromCart, clearProductCart, getProductSubtotal } = useCart();
-  const items = productCart;
-  const subtotal = getProductSubtotal();
-
-  const brandsInCart = useMemo(
-    () => Array.from(new Set(items.map((item) => item.brand))) as BrandId[],
-    [items]
-  );
-
-  const brandQueries = useQueries({
-    queries: brandsInCart.map((brand) => ({
-      queryKey: ["brand-products", brand],
-      queryFn: async () => {
-        const live = await fetchPublicProducts(brand);
-        const mapped = live.map(mapDbProductToLegacyProduct);
-        cacheProducts(brand, mapped);
-        return mapped;
-      },
-      staleTime: 5 * 60_000,
-      gcTime: 30 * 60_000,
-      retry: 1,
-      refetchOnWindowFocus: false,
-      refetchOnMount: false,
-      enabled: items.length > 0,
-    })),
-  });
-
-  const liveProductMap = useMemo(() => {
-    const map = new Map<string, Product>();
-    brandsInCart.forEach((brand, idx) => {
-      const rows = brandQueries[idx]?.data || [];
-      rows.forEach((product) => map.set(`${brand}:${product.id}`, product));
-    });
-    return map;
-  }, [brandsInCart, brandQueries]);
-
-  const isCatalogLoading = brandQueries.some((query) => query.isPending);
-
-  const resolveProduct = (brand: BrandId, productId: string) => {
-    return liveProductMap.get(`${brand}:${productId}`) || getProduct(brand, productId);
-  };
+  const { productCart, clearProductCart, getProductSubtotal } = useCart();
+  const { resolve, loading } = useCartProducts();
+  const count = productCart.reduce((sum, item) => sum + Math.max(1, item.qty || 1), 0);
 
   return (
     <Layout>
-      <section className="section-padding">
-        <div className="container mx-auto max-w-5xl space-y-6">
-          <div className="flex items-center justify-between gap-4">
-            <SectionHeading title="Your cart" subtitle="Printed to order. Pay on delivery or by InstaPay." />
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground transition-all hover:bg-secondary"
-            >
-              Back
-            </button>
+      <section className="frame pb-20 pt-8 md:pb-28 md:pt-14">
+        <h1 className="text-[40px] font-bold leading-none tracking-[-0.035em] md:text-[72px]">Your cart</h1>
+
+        {productCart.length === 0 ? (
+          <div className="mt-8 border-t border-border pt-6">
+            <p className="font-semibold">Nothing in here yet.</p>
+            <p className="mt-1 text-muted-foreground">Pick a piece and a colour, and we'll print it for you.</p>
+            <Link to="/products" className="btn-primary mt-5">
+              Browse the shop
+            </Link>
           </div>
-
-          {items.length === 0 ? (
-            <div className="panel p-8 text-center">
-              <p className="text-muted-foreground">Your product cart is empty.</p>
-              <Link
-                to="/products"
-                className="mt-4 inline-flex rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground"
-              >
-                Browse products
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-              <div className="space-y-4 lg:col-span-2">
-                {items.map((item, idx) => {
-                  const product = resolveProduct(item.brand, item.productId);
-                  const itemName =
-                    product?.name || item.productName || (isCatalogLoading ? "Loading product..." : "Product unavailable");
-                  const primary =
-                    product?.primaryColors.find((color) => color.id === item.primaryColorId)?.name ||
-                    (isCatalogLoading ? "Loading..." : "N/A");
-                  const hasSecondaryColors = (product?.secondaryColors.length || 0) > 0;
-                  const secondary = hasSecondaryColors
-                    ? product?.secondaryColors.find((color) => color.id === item.secondaryColorId)?.name ||
-                      (isCatalogLoading ? "Loading..." : "N/A")
-                    : null;
-
-                  return (
-                    <motion.div
-                      key={item.id}
-                      initial={false}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.05 }}
-                      className="panel p-6"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-foreground">{itemName}</p>
-                            {item.isBundle ? (
-                              <span className="text-sm font-normal text-ink">
-                                Bundle
-                              </span>
-                            ) : null}
-                          </div>
-                          <p className="mt-1 text-xs text-muted-foreground">Qty: {item.qty}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Primary: {primary}
-                            {hasSecondaryColors ? ` • Secondary: ${secondary}` : ""}
-                          </p>
-                          {item.options?.length ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {item.options.map((o) => `${o.groupName}: ${o.valueLabel}`).join(" • ")}
-                            </p>
-                          ) : null}
-                          {item.isBundle && item.bundleItems?.length ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Includes: {item.bundleItems.map((bundleItem) => `${bundleItem.name}${bundleItem.qty > 1 ? ` x${bundleItem.qty}` : ""}`).join(", ")}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        <div className="text-right">
-                          <p className="font-semibold text-primary">{(item.unitPrice * Math.max(1, item.qty)).toFixed(0)} EGP</p>
-                          <button
-                            type="button"
-                            onClick={() => removeProductFromCart(item.id)}
-                            className="-mb-3 mt-1 inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
-                          >
-                            <Trash2 className="h-4 w-4" /> Remove
-                          </button>
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
+        ) : (
+          <div className="mt-8 grid gap-8 md:mt-12 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-7">
+              <ul className="ruled border-y border-border">
+                {productCart.map((item) => (
+                  <CartLine key={item.id} item={item} product={resolve(item.brand, item.productId)} loading={loading} large />
+                ))}
+              </ul>
+              <div className="mt-2 flex items-center justify-between gap-4 text-[15px]">
+                <Link to="/products" className="link-quiet inline-flex min-h-11 items-center">
+                  Keep shopping
+                </Link>
+                <button type="button" onClick={clearProductCart} className="min-h-11 text-muted-foreground hover:text-foreground">
+                  Clear cart
+                </button>
               </div>
+            </div>
 
-              <div className="lg:col-span-1">
-                <div className="panel sticky top-24 space-y-4 p-6">
-                  <h3 className="font-heading font-semibold text-foreground">Summary</h3>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Items</span>
-                    <span className="text-foreground">{items.length}</span>
-                  </div>
-                  <div className="flex items-center justify-between border-b border-border pb-4 text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="text-foreground">{subtotal.toFixed(0)} EGP</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sessionStorage.setItem("productCartCheckout", "true");
-                      navigate("/product-checkout");
-                    }}
-                    className="w-full rounded-lg bg-primary py-3 font-semibold text-primary-foreground transition-all"
-                  >
-                    Checkout
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={clearProductCart}
-                    className="w-full rounded-lg border border-border py-3 font-semibold text-foreground transition-all hover:bg-secondary"
-                  >
-                    Clear cart
-                  </button>
+            <aside className="lg:col-span-5" aria-label="Order summary">
+              <div className="panel p-5 md:p-6 lg:sticky lg:top-20">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-muted-foreground">
+                    Subtotal, {count} {count === 1 ? "item" : "items"}
+                  </span>
+                  <span className="text-[28px] font-bold tracking-[-0.02em]">{formatEGP(getProductSubtotal())}</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.setItem("productCartCheckout", "true");
+                    navigate("/product-checkout");
+                  }}
+                  className="btn-primary mt-5 w-full"
+                >
+                  Checkout
+                </button>
+                <dl className="ruled mt-6 border-t border-border text-[15px]">
+                  {[
+                    ["Printed", "To order, in about 48 hours"],
+                    ["Pay", "Cash on delivery or InstaPay"],
+                    ["Delivery", "Aramex, cost confirmed after you order, or free pickup in New Cairo"],
+                  ].map(([term, text]) => (
+                    <div key={term} className="grid grid-cols-[88px_1fr] gap-4 py-3 last:pb-0">
+                      <dt className="text-muted-foreground">{term}</dt>
+                      <dd>{text}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-            </div>
-          )}
-        </div>
+            </aside>
+          </div>
+        )}
       </section>
     </Layout>
   );

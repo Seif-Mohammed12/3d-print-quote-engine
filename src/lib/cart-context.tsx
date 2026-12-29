@@ -44,6 +44,10 @@ interface CartContextType {
   updateProductQty: (id: string, qty: number) => void;
   clearProductCart: () => void;
   getProductSubtotal: () => number;
+
+  /** Whether the cart panel is showing. */
+  cartOpen: boolean;
+  setCartOpen: (open: boolean) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -72,6 +76,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       return [];
     }
   });
+
+  const [cartOpen, setCartOpen] = useState(false);
 
   const addToCart = useCallback((item: CartItem) => {
     const newCart = [...cart, item];
@@ -138,6 +144,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       updateProductQty,
       clearProductCart,
       getProductSubtotal,
+      cartOpen,
+      setCartOpen,
     }}>
       {children}
     </CartContext.Provider>

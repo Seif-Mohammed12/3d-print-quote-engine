@@ -29,7 +29,7 @@ import { toast } from "sonner";
 export default function ProductDetail() {
   const navigate = useNavigate();
   const { productId = "" } = useParams();
-  const { addProductToCart } = useCart();
+  const { addProductToCart, setCartOpen } = useCart();
   const { data: products, isPending } = useProducts();
   const product = useMemo(
     () => (products || []).find((entry) => entry.id === productId || entry.slug === productId) || null,
@@ -205,7 +205,7 @@ export default function ProductDetail() {
     window.setTimeout(() => setJustAdded(false), 1200);
     toast.success(`Added ${product.name}`, {
       description: colourSummary,
-      action: { label: "View cart", onClick: () => navigate("/product-cart") },
+      action: { label: "View cart", onClick: () => setCartOpen(true) },
     });
   };
 

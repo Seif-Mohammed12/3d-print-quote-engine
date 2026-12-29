@@ -10,6 +10,7 @@ import AdminRoleRoute from "@/components/AdminRoleRoute";
 import ScrollToTop from "@/components/ScrollToTop";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import RouteFallback from "@/components/RouteFallback";
+import CartPanel from "@/components/cart/CartPanel";
 import ChatGate from "@/components/chat/ChatGate";
 const Index = lazy(() => import("./pages/Index"));
 const Services = lazy(() => import("./pages/Services"));
@@ -207,6 +208,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
             </Routes>
             </Suspense>
+            <CartPanel />
             <ChatGate />
           </BrowserRouter>
         </TooltipProvider>
