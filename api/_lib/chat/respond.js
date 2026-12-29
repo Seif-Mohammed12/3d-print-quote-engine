@@ -12,19 +12,20 @@ export function replySchema(slugs) {
   return {
     type: "object",
     properties: {
-      reply: { type: "string", description: "The text the customer reads. Plain text, usually 1 to 3 sentences." },
+      // First on purpose: the AI writes fields in this order, so it picks products, then the text.
       productSlugs: {
         type: "array",
         maxItems: 3,
         items: slugs.length ? { type: "string", enum: slugs } : { type: "string" },
         description: "Slugs from the catalogue, or an empty list.",
       },
+      reply: { type: "string", description: "The text the customer reads. Plain text, usually 1 to 3 sentences. Names only products listed in productSlugs." },
       handoff: {
         type: ["string", "null"],
         description: "The customer's message to the studio on WhatsApp, or null.",
       },
     },
-    required: ["reply", "productSlugs", "handoff"],
+    required: ["productSlugs", "reply", "handoff"],
     additionalProperties: false,
   };
 }
@@ -66,10 +67,16 @@ export async function respond(
     model,
   };
 
-  const usage = { inputTokens: 0, outputTokens: 0, attempts: 0 };
+  const usage = { inputTokens: 0, outputTokens: 0, attempts: 0, aiMs: 0 };
   const attempt = async () => {
     usage.attempts += 1;
-    const result = await generateReply(messages, context);
+    const began = Date.now();
+    let result;
+    try {
+      result = await generateReply(messages, context);
+    } finally {
+      usage.aiMs += Date.now() - began;
+    }
     usage.inputTokens += result.usage?.inputTokens || 0;
     usage.outputTokens += result.usage?.outputTokens || 0;
     return checkOutput(result.output);
