@@ -25,7 +25,7 @@ export const handler = async (event) => {
     }
   };
 
-  const [categories, productCategory, optionGroups, optionValues, imageOption, colourFlags, orderProduction] = await Promise.all([
+  const [categories, productCategory, optionGroups, optionValues, imageOption, colourFlags, orderProduction, shipments] = await Promise.all([
     check(() => hasTable(supabase, "product_categories")),
     check(() => hasColumn(supabase, "products", "category_id")),
     check(() => hasTable(supabase, "product_option_groups")),
@@ -33,6 +33,7 @@ export const handler = async (event) => {
     check(() => hasColumn(supabase, "product_images", "option_value_id")),
     check(() => hasColumn(supabase, "color_library", "out_of_stock")),
     check(() => hasColumn(supabase, "orders", "due_date")),
+    check(() => hasTable(supabase, "order_shipments")),
   ]);
 
   return json(200, {
@@ -42,10 +43,12 @@ export const handler = async (event) => {
       options: Boolean(optionGroups && optionValues && imageOption),
       colourFlags: Boolean(colourFlags),
       orderProduction: Boolean(orderProduction),
+      shipments: Boolean(shipments),
     },
     switches: {
       legacyQuoteFlow: isLegacyQuoteFlowEnabled(),
       orderEmails: isResendConfigured(),
+      bostaKey: Boolean((process.env.BOSTA_API_KEY || "").trim()),
       serviceRoleKey: Boolean(getSupabaseAdmin()),
     },
   });
