@@ -2,7 +2,7 @@ import { cardsForSlugs } from "./catalogue.js";
 import { RETRY_DELAY_MS } from "./config.js";
 import { generateReply as geminiReply, ProviderError } from "./gemini.js";
 import { maskPersonalData } from "./mask.js";
-import { buildSystemPrompt } from "./system-prompt.js";
+import { buildSystemPrompt, customerScript } from "./system-prompt.js";
 
 const MAX_REPLY_CHARS = 1200;
 const MAX_HANDOFF_CHARS = 300;
@@ -59,7 +59,7 @@ export async function respond(
     content: maskPersonalData(content),
   }));
   const context = {
-    instructions: buildSystemPrompt(entries.map((e) => e.forPrompt)),
+    instructions: buildSystemPrompt(entries.map((e) => e.forPrompt), customerScript(messages)),
     schema: replySchema(entries.map((e) => e.card.slug)),
     apiKey,
     model,

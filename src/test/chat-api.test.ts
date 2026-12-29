@@ -6,7 +6,7 @@ import { ProviderError } from "../../api/_lib/chat/gemini.js";
 import { maskPersonalData } from "../../api/_lib/chat/mask.js";
 import { checkRateLimit, hashVisitor, visitorIp } from "../../api/_lib/chat/rate-limit.js";
 import { whatsappMessage } from "../../api/_lib/chat/respond.js";
-import { buildSystemPrompt } from "../../api/_lib/chat/system-prompt.js";
+import { buildSystemPrompt, customerScript } from "../../api/_lib/chat/system-prompt.js";
 import { UNAVAILABLE_MESSAGE, whatsappLink } from "../../shared/assistant.js";
 
 const ENV = {
@@ -319,6 +319,19 @@ describe("WhatsApp handoff", () => {
 });
 
 describe("system prompt", () => {
+  it("tells the AI which script to answer in", async () => {
+    const u = (content: string) => ({ role: "user", content });
+    expect(customerScript([u("Give me 50% off")])).toBe("latin");
+    expect(customerScript([u("3ayez stand lel mobile")])).toBe("latin");
+    expect(customerScript([u("عايز Onami Stand للهيدفون")])).toBe("arabic");
+    expect(customerScript([u("عايز ستاند"), { role: "assistant", content: "What size?" }, u("25")])).toBe("arabic");
+    expect(customerScript([u("عايز ستاند"), u("in English please")])).toBe("latin");
+
+    const { deps } = await call(post({ message: "hello" }));
+    const { instructions } = (deps.generateReply as ReturnType<typeof vi.fn>).mock.calls[0][1];
+    expect(instructions.trim().split("LANGUAGE FOR THIS REPLY\n")[1]).toContain("no Arabic script at all");
+  });
+
   it("carries the rules, the shop facts and the catalogue", () => {
     const prompt = buildSystemPrompt([{ slug: "wave" }]);
     for (const part of ["You are Layla", "ليلى", "Never claim to be a person", "Never quote or estimate a price", "Do not name the studio's owner", "about 48 hours", '"slug":"wave"']) {
