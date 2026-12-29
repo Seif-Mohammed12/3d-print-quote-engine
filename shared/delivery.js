@@ -1,5 +1,5 @@
 // Delivery prices, and how the website and the emails word the delivery cost.
-// Bosta delivers new orders. Orders from before that say Aramex and have no cost in their total.
+// Bosta delivers every order. Older ones are saved as "aramex", with no cost in their total; they read as Bosta too.
 
 /**
  * What a customer pays for one order, in EGP. From Bosta's list price for a small or medium parcel
@@ -39,10 +39,10 @@ export function deliveryPrice(governorate) {
 
 /** The courier's name, or "" for pickup and anything else. */
 export function courierName(method) {
-  return method === "bosta" ? "Bosta" : method === "aramex" ? "Aramex" : "";
+  return method === "bosta" || method === "aramex" ? "Bosta" : "";
 }
 
-/** "Pickup", "Bosta" or "Aramex". */
+/** "Pickup" or "Bosta". */
 export function deliveryLabel(method) {
   return method === "pickup" ? "Pickup" : courierName(method);
 }
