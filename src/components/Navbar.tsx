@@ -342,7 +342,7 @@ const Navbar = () => {
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="text-xl font-bold">{formatEGP(subtotal)}</span>
                 </div>
-                <p className="text-sm text-muted-foreground">Delivery is confirmed after you order. Pay cash on delivery or by InstaPay.</p>
+                <p className="text-sm text-muted-foreground">Delivery is confirmed after you order. 50% deposit by InstaPay, Telda or mobile wallet.</p>
                 <div className="flex gap-2">
                   <button
                     type="button"

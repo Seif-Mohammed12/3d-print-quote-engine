@@ -60,7 +60,7 @@ export default function ProductCart() {
       <section className="section-padding">
         <div className="container mx-auto max-w-5xl space-y-6">
           <div className="flex items-center justify-between gap-4">
-            <SectionHeading title="Your cart" subtitle="Printed to order. Pay on delivery or by InstaPay." />
+            <SectionHeading title="Your cart" subtitle="Printed to order. 50% deposit by InstaPay, Telda or mobile wallet." />
             <button
               type="button"
               onClick={() => navigate(-1)}

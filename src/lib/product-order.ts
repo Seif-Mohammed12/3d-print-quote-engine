@@ -2,7 +2,7 @@ import { brandCatalog, type BrandId, type SelectedOption } from "@/lib/brand-cat
 import { getCachedProduct } from "@/lib/runtime-product-cache";
 
 export type ShippingMethod = "pickup" | "aramex";
-export type PaymentMethod = "cod" | "instapay";
+export type { PaymentMethodId as PaymentMethod } from "../../shared/order-deposit.js";
 
 export type ProductOrderDraft = {
   brand: BrandId;

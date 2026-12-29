@@ -1,3 +1,4 @@
+import { paymentMethodLabel, type OrderDeposit } from "../../../shared/order-deposit.js";
 import type { OrderStatus } from "@/lib/orders-api";
 import { adminFetch, adminPost } from "@/lib/admin/api";
 
@@ -55,7 +56,8 @@ export type AdminOrder = ProductionFields & {
   customer_phone: string | null;
   customer_notes: string | null;
   shipping: ShippingInfo;
-  payment: { method?: "cod" | "instapay" | string } | null;
+  /** `deposit` is missing on orders from before deposits, and only those can be cash ("cod"). */
+  payment: { method?: string; deposit?: OrderDeposit } | null;
   totals: { subtotal?: number; shipping?: number; total?: number; currency?: string } | null;
   admin_notes: string | null;
   user_id: string | null;
@@ -155,10 +157,7 @@ export function shippingLabel(order: Pick<AdminOrder, "shipping">) {
 }
 
 export function paymentLabel(order: Pick<AdminOrder, "payment">) {
-  const method = order.payment?.method;
-  if (method === "cod") return "Cash on delivery";
-  if (method === "instapay") return "InstaPay";
-  return method ? String(method) : "—";
+  return paymentMethodLabel(order.payment?.method) || "—";
 }
 
 function csvCell(value: unknown) {

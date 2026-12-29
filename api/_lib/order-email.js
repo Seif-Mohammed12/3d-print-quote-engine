@@ -1,4 +1,6 @@
 // Product order emails, built only from data the server has already validated and priced.
+import { whatsappLink } from "../../shared/assistant.js";
+import { NON_REFUNDABLE, depositMessage, paymentMethodInText, paymentMethodLabel } from "../../shared/order-deposit.js";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -10,6 +12,24 @@ export function escapeHtml(value) {
 }
 
 const e = escapeHtml;
+
+/** How to pay the deposit, for the customer's email. */
+function depositBlock({ payment, orderCode, payTo }) {
+  const { deposit, method } = payment;
+  if (!deposit?.amount) return "";
+  const label = paymentMethodInText(method);
+  const message = depositMessage({ orderCode, amount: deposit.amount, method, hasDetails: Boolean(payTo) });
+  return `
+      <div style="border: 2px solid #111827; border-radius: 10px; padding: 16px; margin-bottom: 18px; font-size: 14px;">
+        <p style="margin: 0 0 8px; font-size: 18px; font-weight: 700;">Pay EGP${e(deposit.amount)} to confirm your order</p>
+        <p style="margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #b91c1c;">The ${e(deposit.percent)}% deposit is ${NON_REFUNDABLE}.</p>
+        <p style="margin: 0 0 6px;">1. ${payTo ? `Send EGP${e(deposit.amount)} by ${e(label)} to <strong>${e(payTo)}</strong>.` : `Message us on WhatsApp and we'll send you the ${e(label)} details.`}</p>
+        <p style="margin: 0 0 6px;">2. Send us the payment screenshot on WhatsApp with your order number, <strong>${e(orderCode)}</strong>.</p>
+        <p style="margin: 0 0 14px;">3. We check the payment, confirm your order and start printing.</p>
+        <a href="${e(whatsappLink(message))}" style="display: inline-block; background: #111827; color: #ffffff; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600;">Open WhatsApp</a>
+        <p style="margin: 14px 0 0; color: #6b7280;">The other EGP${e(deposit.balance)}, plus any delivery cost, is due before we ship your order or when you pick it up. Orders without a deposit after 48 hours may be cancelled.</p>
+      </div>`;
+}
 const LABEL = 'style="padding: 6px 0; color: #6b7280;"';
 const VALUE = 'style="padding: 6px 0; text-align: right; font-weight: 600;"';
 
@@ -90,30 +110,31 @@ export function buildAdminOrderHtml({ orderCode, customer, shipping, payment, it
       <p style="margin: 0 0 14px; font-size: 14px;" dir="auto">
         <strong>Shipping:</strong> ${e(shipping.method)}<br/>
         <strong>Address:</strong><br/>${address}<br/>
-        <strong>Payment:</strong> ${e(payment.method)}
+        ${payment.deposit ? `<strong>Deposit:</strong> EGP${e(payment.deposit.amount)} by ${e(paymentMethodInText(payment.method))}. Check it arrived before you confirm the order.<br/>
+        <strong>Rest:</strong> EGP${e(payment.deposit.balance)}, before shipping or at pickup` : `<strong>Payment:</strong> ${e(payment.method)}`}
       </p>
       ${totalsBlock(totals)}`,
     680
   );
 }
 
-export function buildCustomerOrderHtml({ orderCode, shipping, payment, items, totals }) {
+export function buildCustomerOrderHtml({ orderCode, shipping, payment, items, totals, payTo }) {
   const shippingLabel = shipping.method === "pickup" ? "Pickup from store" : "Shipping by Aramex (cost to be confirmed)";
-  const paymentLabel = payment.method === "cod" ? "Cash on delivery" : "Instapay";
 
   return shell(
     "Order Received",
-    "Thanks — we received your product order.",
+    "Thanks. Pay the deposit below and we'll confirm your order.",
     `
       <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
         <p style="margin: 0; font-size: 14px;"><strong>Order ID:</strong> ${e(orderCode)}</p>
       </div>
+      ${depositBlock({ payment, orderCode, payTo })}
       <h3 ${H3}>Your Selection</h3>
       <table ${TABLE}>${itemRows(items, { forAdmin: false })}</table>
       <h3 ${H3}>Shipping &amp; Payment</h3>
       <p style="margin: 0 0 14px; font-size: 14px;">
         <strong>Shipping:</strong> ${e(shippingLabel)}<br/>
-        <strong>Payment:</strong> ${e(paymentLabel)}
+        <strong>Payment:</strong> ${e(paymentMethodLabel(payment.method))}
       </p>
       ${totalsBlock(totals)}
       <p style="margin: 16px 0 0; font-size: 13px; color: #6b7280;">
@@ -130,6 +151,6 @@ export function orderEmailSubjects({ orderCode, items }) {
   const clean = (v) => String(v).replace(/[\r\n]+/g, " ");
   return {
     admin: clean(`🛒 Product order ${orderCode} — ${label}`),
-    customer: clean(`✓ Order received (${orderCode}) — 3D Print It`),
+    customer: clean(`Pay the deposit to confirm order ${orderCode} | 3D Print It`),
   };
 }

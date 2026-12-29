@@ -17,8 +17,19 @@ import {
   validatePayment,
   validateShipping,
 } from "./_lib/order-pricing.js";
+import { depositFor } from "../shared/order-deposit.js";
 
 const UNIQUE_VIOLATION = "23505";
+
+/** Where customers send the deposit. Set in Netlify; for one that's missing they're asked to get it on WhatsApp. */
+function payToFor(method) {
+  const details = {
+    instapay: process.env.INSTAPAY_ADDRESS,
+    telda: process.env.TELDA_USERNAME,
+    wallet: process.env.WALLET_NUMBER,
+  };
+  return cleanText(details[method], 100) || null;
+}
 
 function nonNegativeNumber(value) {
   const n = Number(value);
@@ -117,7 +128,7 @@ async function buildProductOrder(supabase, body) {
   return {
     value: {
       shipping: shipping.value,
-      payment: payment.value,
+      payment: { ...payment.value, deposit: depositFor(totals.total) },
       totals,
       items,
       metadata: {
@@ -193,7 +204,7 @@ async function sendOrderEmails({ orderCode, customer, order }) {
   if (!isResendConfigured()) return false;
   const from = getResendFromEmail();
   const adminTo = process.env.ADMIN_EMAIL || "3d.print.ittt@gmail.com";
-  const details = { orderCode, customer, ...order };
+  const details = { orderCode, customer, ...order, payTo: payToFor(order.payment?.method) };
   const subjects = orderEmailSubjects(details);
 
   const results = await Promise.allSettled([
@@ -287,6 +298,8 @@ export const handler = async (event) => {
       success: true,
       order: created,
       totals: order.totals,
+      deposit: order.payment?.deposit,
+      payTo: orderType === "product" ? payToFor(order.payment?.method) : undefined,
       items: orderType === "product" ? order.items : undefined,
       emailSent,
     });

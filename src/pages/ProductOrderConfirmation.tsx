@@ -4,6 +4,8 @@ import Layout from "@/components/Layout";
 import SectionHeading from "@/components/SectionHeading";
 import { FileText } from "lucide-react";
 import ReceiptPdfDialog from "@/components/ReceiptPdfDialog";
+import { DepositSteps } from "@/components/DepositPanel";
+import { NON_REFUNDABLE, depositFor, paymentMethodLabel } from "../../shared/order-deposit.js";
 
 export default function ProductOrderConfirmation() {
   const navigate = useNavigate();
@@ -29,6 +31,7 @@ export default function ProductOrderConfirmation() {
   useEffect(() => {
     if (!order) return;
 
+    const deposit = order.deposit || depositFor(order.totals?.total);
     const items = Array.isArray(order.items) ? order.items : order.product ? [order.product] : [];
     // jspdf is loaded on demand so it stays out of the storefront bundle.
     let cancelled = false;
@@ -56,7 +59,8 @@ export default function ProductOrderConfirmation() {
             title: "Delivery & payment",
             rows: [
               { label: "Shipping", value: order.shipping?.method === "pickup" ? "Pickup" : "Aramex" },
-              { label: "Payment", value: order.payment?.method === "cod" ? "Cash on delivery" : "Instapay" },
+              { label: `Deposit (${NON_REFUNDABLE})`, value: `${deposit.amount} EGP, ${paymentMethodLabel(order.payment?.method)}` },
+              { label: "Rest", value: `${deposit.balance} EGP, before shipping or at pickup` },
               {
                 label: "Address",
                 value: order.shipping?.address
@@ -94,6 +98,7 @@ export default function ProductOrderConfirmation() {
 
   if (!order) return null;
 
+  const deposit = order.deposit || depositFor(order.totals?.total);
   const receiptFileName = `${order.orderCode || "product-order"}-receipt.pdf`;
 
   return (
@@ -102,8 +107,10 @@ export default function ProductOrderConfirmation() {
         <div className="container mx-auto max-w-3xl space-y-6">
           <SectionHeading
             title="Order placed"
-            subtitle="We’ve received your request and sent a confirmation email."
+            subtitle="Pay the deposit to confirm it. We print confirmed orders only."
           />
+
+          <DepositSteps deposit={deposit} orderCode={order.orderCode || order.orderId || ""} method={order.payment?.method || "instapay"} payTo={order.payTo} />
 
           <div className="panel p-6 space-y-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -157,7 +164,7 @@ export default function ProductOrderConfirmation() {
               </div>
               <div>
                 <span className="text-foreground font-medium">Payment:</span>{" "}
-                {order.payment?.method === "cod" ? "Cash on delivery" : "Instapay"}
+                {paymentMethodLabel(order.payment?.method)}
               </div>
               <div>
                 <span className="text-foreground font-medium">Total:</span>{" "}

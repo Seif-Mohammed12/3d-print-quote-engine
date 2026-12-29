@@ -7,6 +7,7 @@ import CancelOrderDialog from "@/components/CancelOrderDialog";
 import { supabase } from "@/lib/supabase";
 import { cancelMyOrder, CUSTOMER_CANCELLABLE_STATUSES } from "@/lib/orders-api";
 import { toast } from "sonner";
+import { NON_REFUNDABLE, paymentMethodLabel } from "../../shared/order-deposit.js";
 
 function MetadataRow({ label, value }: { label: string; value?: string | number | null }) {
   if (value === undefined || value === null || value === "") return null;
@@ -158,7 +159,10 @@ export default function OrderDetail() {
                     <MetadataRow label="Phone" value={data.order.customer_phone} />
                     <MetadataRow label="Notes" value={data.order.customer_notes} />
                     <MetadataRow label="Order type" value={data.order.order_type} />
-                    <MetadataRow label="Payment method" value={payment?.method} />
+                    {payment?.deposit ? (
+                      <MetadataRow label={`${payment.deposit.percent}% deposit, ${NON_REFUNDABLE}`} value={`${payment.deposit.amount} EGP`} />
+                    ) : null}
+                    <MetadataRow label="Payment method" value={paymentMethodLabel(payment?.method)} />
                     <MetadataRow label="Shipping method" value={shipping?.method} />
                     <MetadataRow label="Shipping provider" value={shipping?.provider} />
                   </div>

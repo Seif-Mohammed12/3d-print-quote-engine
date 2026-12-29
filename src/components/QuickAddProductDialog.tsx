@@ -133,7 +133,7 @@ export default function QuickAddProductDialog({ brand, product, open, onOpenChan
               >
                 Add to cart · {formatEGP(unitPrice)}
               </button>
-              <p className="text-sm text-muted-foreground">Printed to order in about 48 hours. Cash on delivery or InstaPay.</p>
+              <p className="text-sm text-muted-foreground">Printed to order in about 48 hours. 50% deposit by InstaPay, Telda or mobile wallet.</p>
             </div>
           </>
         ) : null}

@@ -20,6 +20,8 @@ import { fetchProductByBrandAndId, mapDbProductToLegacyProduct } from "@/lib/pro
 import { createOrderRecord } from "@/lib/orders-api";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { DepositNotice } from "@/components/DepositPanel";
+import { PAYMENT_METHODS, depositFor } from "../../shared/order-deposit.js";
 
 type CheckoutMode = "loading" | "single" | "cart" | "empty";
 
@@ -43,7 +45,7 @@ export default function ProductCheckout() {
   const [checkoutMode, setCheckoutMode] = useState<CheckoutMode>("loading");
   const [draft, setDraft] = useState<ProductOrderDraft | null>(null);
   const [shipping, setShipping] = useState<ShippingMethod>("pickup");
-  const [payment, setPayment] = useState<PaymentMethod>("cod");
+  const [payment, setPayment] = useState<PaymentMethod>("instapay");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [customer, setCustomer] = useState<ProductOrderCustomer>({
@@ -222,6 +224,7 @@ export default function ProductCheckout() {
   // For now, treat shipping cost as "to be confirmed" (especially for Aramex).
   const shippingCost = 0;
   const total = subtotal + shippingCost;
+  const deposit = depositFor(total);
 
   const cartPending = checkoutMode === "cart" && cartQueries.some((q) => q.isPending);
   const cartReady = checkoutMode === "cart" && !cartPending;
@@ -439,6 +442,8 @@ export default function ProductCheckout() {
         ...(serverItems && checkoutMode === "cart" ? { items: serverItems } : {}),
         ...(serverItems && checkoutMode !== "cart" ? { product: { ...serverItems[0], id: serverItems[0].productId } } : {}),
         totals: created?.totals || payload.totals,
+        deposit: created?.deposit,
+        payTo: created?.payTo,
         orderId: persistedOrder?.id,
         orderCode: persistedOrder?.order_code,
       };
@@ -447,8 +452,8 @@ export default function ProductCheckout() {
       sessionStorage.removeItem("productOrderDraft");
       toast.success(
         created?.emailSent === false
-          ? "Order placed! We couldn't email your confirmation, so keep your order code."
-          : "Order placed! Confirmation sent to your email."
+          ? "Order placed. We couldn't email you, so keep this page open to pay the deposit."
+          : "Order placed. Pay the deposit to confirm it."
       );
       navigate("/product-order-confirmation", { replace: true });
       clearProductCart();
@@ -612,36 +617,25 @@ export default function ProductCheckout() {
                   </div>
 
                   <div>
-                    <label className="text-sm font-medium text-foreground mb-2 block">Payment method</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPayment("cod")}
-                        className={`p-3 rounded-lg text-sm transition-all ${
-                          payment === "cod"
-                            ? "bg-primary/15 border border-primary/50 text-foreground"
-                            : "bg-secondary border border-border text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        Cash on delivery
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPayment("instapay")}
-                        className={`p-3 rounded-lg text-sm transition-all ${
-                          payment === "instapay"
-                            ? "bg-primary/15 border border-primary/50 text-foreground"
-                            : "bg-secondary border border-border text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        Instapay
-                      </button>
+                    <label className="text-sm font-medium text-foreground mb-2 block">Pay with</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {PAYMENT_METHODS.map((method) => (
+                        <button
+                          key={method.id}
+                          type="button"
+                          aria-pressed={payment === method.id}
+                          onClick={() => setPayment(method.id)}
+                          className={`p-3 rounded-lg text-sm transition-all ${
+                            payment === method.id
+                              ? "bg-primary/15 border border-primary/50 text-foreground"
+                              : "bg-secondary border border-border text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {method.label}
+                        </button>
+                      ))}
                     </div>
-                    {payment === "instapay" && (
-                      <p className="text-xs text-muted-foreground mt-2">
-                        After placing the order, we’ll reply with the Instapay details and confirm.
-                      </p>
-                    )}
+                    <p className="text-xs text-muted-foreground mt-2">For the deposit and the rest. We don't take cash.</p>
                   </div>
                 </div>
 
@@ -736,6 +730,8 @@ export default function ProductCheckout() {
                   />
                 </div>
 
+                <DepositNotice deposit={deposit} />
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -767,6 +763,17 @@ export default function ProductCheckout() {
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-semibold text-foreground">Total</span>
                   <p className="text-3xl font-heading font-bold">{total.toFixed(0)} EGP</p>
+                </div>
+
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between font-semibold text-foreground">
+                    <span>Deposit after ordering</span>
+                    <span>{deposit.amount.toFixed(0)} EGP</span>
+                  </div>
+                  <div className="flex justify-between gap-3 text-muted-foreground">
+                    <span>Due before shipping or at pickup</span>
+                    <span className="shrink-0">{deposit.balance.toFixed(0)} EGP</span>
+                  </div>
                 </div>
 
                 <p className="text-xs text-muted-foreground bg-primary/10 p-3 rounded-lg">
