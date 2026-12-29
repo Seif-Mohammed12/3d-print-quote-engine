@@ -1,31 +1,27 @@
 import { Link } from "react-router-dom";
 import type { Product } from "@/lib/brand-catalog";
-import { effectivePrice, firstColorHex, formatEGP, hasDiscount, productHref } from "@/lib/catalog-format";
+import { effectivePrice, formatEGP, hasDiscount, productHref } from "@/lib/catalog-format";
+import ProductPhoto from "./ProductPhoto";
 
 type CatalogueRowProps = {
   product: Product;
   catalogueNo: string;
 };
 
-/** One release in the ruled catalogue: number, sleeve thumbnail, title, colours, price. */
+/** One release in the ruled catalogue: number, photo thumbnail, title, colours, price. */
 export default function CatalogueRow({ product, catalogueNo }: CatalogueRowProps) {
   const price = effectivePrice(product);
   return (
     <Link
       to={productHref(product)}
-      className="group grid grid-cols-[72px_1fr_auto] items-center gap-4 py-4 md:grid-cols-[88px_96px_1fr_140px_120px] md:gap-6"
+      className="group grid grid-cols-[80px_1fr_auto] items-center gap-3 py-4 md:grid-cols-[64px_112px_1fr_auto_88px] lg:grid-cols-[88px_112px_1fr_140px_120px] md:gap-6"
     >
       <span className="hidden text-sm text-ink md:block">{catalogueNo}</span>
-      <span className="relative flex aspect-square w-[72px] overflow-hidden bg-black md:w-24">
-        <span className="flex w-1.5 shrink-0 flex-col" aria-hidden="true">
-          {(product.primaryColors.length ? product.primaryColors.map((c) => c.hex) : [firstColorHex(product)]).map((hex, i) => (
-            <span key={`${hex}-${i}`} className="flex-1" style={{ background: hex }} />
-          ))}
-        </span>
+      <span className="block aspect-[4/3] w-full overflow-hidden bg-black">
         {product.images[0] ? (
-          <img src={product.images[0]} alt="" loading="lazy" decoding="async" className="h-full min-w-0 flex-1 object-cover" />
+          <ProductPhoto src={product.images[0]} alt="" />
         ) : (
-          <span className="h-full min-w-0 flex-1 bg-card" aria-hidden="true" />
+          <span className="block h-full bg-card" aria-hidden="true" />
         )}
       </span>
       <span className="min-w-0">
@@ -34,7 +30,7 @@ export default function CatalogueRow({ product, catalogueNo }: CatalogueRowProps
           {product.name}
           {product.isBundle ? <span className="ml-2 text-sm font-normal text-ink">Bundle</span> : null}
         </span>
-        <span className="mt-0.5 block truncate text-sm text-muted-foreground">{product.short}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{product.short}</span>
       </span>
       <span className="hidden text-sm text-muted-foreground md:block">
         {product.primaryColors.length} {product.primaryColors.length === 1 ? "colour" : "colours"}

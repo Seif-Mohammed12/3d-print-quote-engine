@@ -54,7 +54,7 @@ export default function ColorPicker({ legend, colors, value, onChange, className
         <span className="font-semibold">{legend}</span>
         <span className="text-muted-foreground">{selected?.name || "Pick one"}</span>
       </legend>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
         {colors.map((color) => {
           const active = color.id === value;
           const out = Boolean(color.outOfStock);
@@ -67,13 +67,13 @@ export default function ColorPicker({ legend, colors, value, onChange, className
               aria-disabled={out}
               disabled={out}
               className={cn(
-                "flex min-h-12 items-center gap-3 border px-3 text-left text-sm transition-colors",
+                "flex min-h-12 items-center gap-2.5 border px-2.5 text-left text-sm transition-colors",
                 active ? "border-foreground bg-secondary text-foreground" : "border-rule text-muted-foreground hover:border-muted-foreground hover:text-foreground",
                 out && "cursor-not-allowed opacity-50 hover:border-rule hover:text-muted-foreground",
               )}
             >
               <span
-                className="h-6 w-6 shrink-0 border border-white/15"
+                className="h-5 w-5 shrink-0 border border-white/15"
                 style={{ backgroundColor: color.hex }}
                 aria-hidden="true"
               />

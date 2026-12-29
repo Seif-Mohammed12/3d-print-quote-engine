@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import ProductPhoto from "@/components/catalog/ProductPhoto";
 import Sleeve from "@/components/catalog/Sleeve";
 import ColorPicker from "@/components/catalog/ColorPicker";
 import OptionPicker from "@/components/catalog/OptionPicker";
@@ -296,11 +297,11 @@ export default function ProductDetail() {
                   onClick={() => setActiveImageIdx(idx)}
                   aria-label={`Show photo ${idx + 1}`}
                   aria-current={idx === activeImageIdx}
-                  className={`h-16 w-16 flex-none overflow-hidden bg-black md:h-20 md:w-20 ${
+                  className={`aspect-[4/3] w-24 flex-none overflow-hidden bg-black ${
                     idx === activeImageIdx ? "outline outline-2 outline-offset-2 outline-foreground" : "opacity-60 hover:opacity-100"
                   }`}
                 >
-                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  <ProductPhoto src={src} alt="" />
                 </button>
               ))}
             </div>

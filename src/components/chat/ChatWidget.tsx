@@ -23,14 +23,14 @@ function ProductCard({ product, onOpen }: { product: ChatProduct; onOpen: () => 
         <img
           src={product.image}
           alt=""
-          width={56}
-          height={56}
+          width={72}
+          height={54}
           loading="lazy"
           onError={() => setBroken(true)}
-          className="h-14 w-14 shrink-0 object-cover"
+          className="h-[54px] w-[72px] shrink-0 object-cover"
         />
       ) : (
-        <span className="grid h-14 w-14 shrink-0 place-items-center bg-secondary text-muted-foreground">
+        <span className="grid h-[54px] w-[72px] shrink-0 place-items-center bg-secondary text-muted-foreground">
           <LayersIcon />
         </span>
       )}
@@ -83,6 +83,7 @@ export default function ChatWidget({ hidden, onDisabled }: { hidden: boolean; on
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [tucked, setTucked] = useState(false);
 
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -116,6 +117,24 @@ export default function ChatWidget({ hidden, onDisabled }: { hidden: boolean; on
       launcherRef.current?.focus();
     }
   }, [visible]);
+
+  // The button steps aside while you scroll down, so it never sits on what you're reading
+  // or reaching for, and comes back as soon as you scroll up.
+  useEffect(() => {
+    if (open || hidden) return;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      if (Math.abs(y - last) < 8) return;
+      setTucked(y > last && y > 80);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      setTucked(false);
+    };
+  }, [open, hidden]);
 
   // Phones: fill the part of the screen the keyboard leaves free, and hold the page still.
   useEffect(() => {
@@ -230,7 +249,7 @@ export default function ChatWidget({ hidden, onDisabled }: { hidden: boolean; on
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Chat with ${ASSISTANT_NAME}, AI assistant`}
-        className="chat-launcher fixed right-4 z-30 inline-flex h-14 min-w-14 items-center justify-center gap-2.5 border border-rule bg-card text-[15px] font-semibold text-foreground transition-colors hover:border-foreground md:right-6 md:h-12 md:px-4"
+        className={`chat-launcher fixed right-4 z-30 inline-flex h-14 min-w-14 items-center justify-center gap-2.5 border border-rule bg-card text-[15px] font-semibold text-foreground transition-colors hover:border-foreground md:right-6 md:h-12 md:px-4 ${tucked ? "pointer-events-none opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100" : ""}`}
       >
         <LayersIcon />
         <span className="hidden md:inline">Ask {ASSISTANT_NAME}</span>

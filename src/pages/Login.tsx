@@ -209,7 +209,7 @@ export default function Login() {
                     setError("");
                     if (!forgotEmail) setForgotEmail(email);
                   }}
-                  className="mt-2 text-sm text-primary hover:underline"
+                  className="mt-1 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
                 >
                   Forgot password?
                 </button>

@@ -277,7 +277,7 @@ This system replaces an earlier neon-on-navy, glass-card storefront. The user co
 **Key Characteristics:**
 - Graphite board, paper-white type, one matte orange ink used flat and small.
 - Host Grotesk only, tabular figures throughout, display set tight and large.
-- Square sleeves with a coloured spine that carries the catalogue number.
+- Sleeves that show the whole photo at 4:3, with a spine that carries the catalogue number.
 - 1px ruled tables as the main compositional device; no card grids.
 - Corners are square. 2px is the most rounding anything gets.
 - Flat. Depth comes only from rules and a slightly raised graphite panel.
@@ -368,10 +368,10 @@ The system is flat. Depth comes from two things only: 1px rules (hairline and ru
 
 Square by default. Buttons, panels, chips, swatches, inputs, sleeves, toasts and placeholders have square corners (0px). The 2px maximum appears only where library primitives pick up the shared radius. Borders are always 1px, except the 2px ink underline for active navigation and the 2px active-filter bar. Photo placeholders use a dashed 1px rule, the one dashed edge in the system, which marks an honest gap waiting on a real photo.
 
-The signature silhouette is the square sleeve: a 1:1 frame with a vertical colour spine down its left edge (28px phone / 36px desktop). Catalogue-row thumbnails repeat it at 72px / 96px with a 6px spine of stacked colour bands.
+The signature silhouette is the sleeve: a 4:3 photo with a vertical spine down its left edge (28px phone / 36px desktop). Catalogue-row thumbnails are plain 4:3 photos, 80px wide on phones and 112px on desktop, with no spine.
 
 ### Named Rules
-**The Square Sleeve Rule.** Product imagery is always 1:1, always with a spine on the left. Maker and studio photography is the one exception and runs at 4:3.
+**The Whole Photo Rule.** Product photos are framed 4:3 and never cropped to fit. A wider or taller photo keeps its shape, and its own outer edge is stretched and softened into the space around it (`ProductPhoto`). That fill is the one place blur is allowed.
 
 ## Components
 
@@ -407,10 +407,10 @@ Every colour is named. Nothing hides behind a tooltip.
 - **Footer:** hairline top rule, wordmark, contact links as quiet links, three link columns under small warm-grey heads.
 
 ### Sleeve (signature)
-A square record sleeve. The product photo fills the right side, and the colour spine runs down the left edge with the catalogue number written vertically from bottom to top in 12px semibold. Spine text flips between graphite and paper-white based on the spine colour's luminance. On the product page and the Home hero the spine shows the single chosen colour. When a new colour is chosen, the new colour wipes down over the old one (`spine-wipe`, 520ms, `cubic-bezier(0.16, 1, 0.3, 1)`). On listings the spine shows every available colour as stacked bands.
+A record sleeve. The product photo sits on the right at 4:3, and the colour spine runs down the left edge with the catalogue number written vertically from bottom to top in 12px semibold. Spine text flips between graphite and paper-white based on the spine colour's luminance. On the product page and the Home hero the spine shows the single chosen colour. When a new colour is chosen, the new colour wipes down over the old one (`spine-wipe`, 520ms, `cubic-bezier(0.16, 1, 0.3, 1)`). On phones that spine carries only the number. On listings the spine is plain raised graphite: up to five 12px colour chips at the top (four and a "+10" style count when there are more) and the number in paper-white at the bottom, so it stays readable and never competes with the photo.
 
 ### Catalogue Row (signature)
-One release per ruled row. On desktop: catalogue number in orange, a 96px sleeve thumbnail, name and one-line description, colour count, price. On phones: a 72px thumbnail, then the number above the name, with the price on the right. Hovering the name brings in a 2px orange underline. Discounted prices show the old price struck through in small warm grey.
+One release per ruled row. On desktop: catalogue number in orange, a 112px photo thumbnail, name and one-line description, colour count, price. On phones: an 80px thumbnail, then the number above the name, with the price on the right. Hovering the name brings in a 2px orange underline. Discounted prices show the old price struck through in small warm grey.
 
 ### Photo Pending (signature)
 An honest blank plate in place of a missing photo. It has a dashed 1px rule edge, a raised graphite fill, a small line camera icon, "Photo on the way" and the shot description taken from the shot list. Placeholders are never filled with stock or generated imagery.
@@ -427,7 +427,7 @@ Fixed to the bottom of the product page on phones only: price, chosen colour and
 - **Do** keep Label Orange to numbers, active underlines, the cart count, focus, caret and selection.
 - **Do** make the primary action a solid paper-white button, at least 48px tall, labelled in words. Put the price in the label when it helps.
 - **Do** set lists, specs and terms as 1px ruled rows, and open sections with a heading on a paper-white rule.
-- **Do** show product imagery in a square sleeve with a left colour spine carrying the catalogue number.
+- **Do** show the whole product photo in a 4:3 sleeve with a left spine carrying the catalogue number.
 - **Do** name every colour visibly next to its swatch.
 - **Do** keep every touch target at least 44px, and keep the phone buy bar and toast offsets clear of each other.
 - **Do** use the dashed Photo Pending plate, with its shot-list description, wherever a real photo is missing.
@@ -435,7 +435,7 @@ Fixed to the bottom of the product page on phones only: price, chosen colour and
 
 ### Don't:
 - **Don't** round corners past 2px, and don't use pill shapes.
-- **Don't** add shadows beyond the toast, or blur or translucent surfaces.
+- **Don't** add shadows beyond the toast, or blur or translucent surfaces. The fill around an odd-shaped product photo is the one exception.
 - **Don't** set uppercase, letter-spaced kickers or eyebrows above headings.
 - **Don't** introduce a second typeface, or switch off tabular figures for prices.
 - **Don't** fade or slide content in on scroll.

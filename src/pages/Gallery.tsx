@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/Layout";
+import ProductPhoto from "@/components/catalog/ProductPhoto";
 import { useProducts } from "@/hooks/use-brand-products";
 import { catalogueNo, productHref } from "@/lib/catalog-format";
 
@@ -30,18 +31,16 @@ const Gallery = () => {
       <section className="frame mb-20 mt-8 md:mb-28 md:mt-12" aria-busy={isPending}>
         <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
           {isPending
-            ? Array.from({ length: 8 }).map((_, i) => <li key={i} className="aspect-square animate-pulse bg-card" aria-hidden="true" />)
+            ? Array.from({ length: 8 }).map((_, i) => <li key={i} className="aspect-[4/3] animate-pulse bg-card" aria-hidden="true" />)
             : frames.map((frame) => (
                 <li key={frame.key}>
-                  <Link to={productHref(frame.product)} className="group relative block aspect-square overflow-hidden bg-black">
-                    <img
+                  <Link to={productHref(frame.product)} className="group relative block overflow-hidden bg-black">
+                    <ProductPhoto
                       src={frame.src}
                       alt={`${frame.product.name}, photo ${frame.i + 1}`}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-opacity duration-300 group-hover:opacity-80"
+                      className="aspect-[4/3] h-auto transition-opacity duration-300 group-hover:opacity-80"
                     />
-                    <span className="absolute inset-x-0 bottom-0 bg-background/85 px-2 py-1.5 text-xs">
+                    <span className="block bg-background px-2 py-1.5 text-xs leading-snug">
                       <span className="text-muted-foreground">{catalogueNo(products, frame.product.id)}</span> {frame.product.name}
                     </span>
                   </Link>

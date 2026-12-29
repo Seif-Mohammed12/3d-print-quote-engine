@@ -89,16 +89,16 @@ const Home = () => {
             The catalogue didn't load. Refresh, or <a href="https://wa.me/201099228486" className="link-quiet text-foreground" rel="noopener">message us on WhatsApp</a>.
           </p>
         ) : (
-          <ul className="frame mt-5 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible">
+          <ul className="frame mt-5 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-3 md:overflow-visible">
             {isPending
               ? Array.from({ length: 3 }).map((_, i) => (
-                  <li key={i} className="w-[78%] flex-none md:w-auto" aria-hidden="true">
-                    <div className="aspect-square animate-pulse bg-card" />
+                  <li key={i} className="w-[86%] flex-none md:w-auto" aria-hidden="true">
+                    <div className="aspect-[3/2] animate-pulse bg-card" />
                     <div className="mt-3 h-5 w-2/3 animate-pulse bg-card" />
                   </li>
                 ))
               : shelf.map((product, idx) => (
-                  <li key={product.id} className="w-[78%] flex-none snap-start md:w-auto">
+                  <li key={product.id} className="w-[86%] flex-none snap-start md:w-auto">
                     <Link to={productHref(product)} className="group block">
                       <Sleeve
                         src={product.images[0]}
