@@ -19,9 +19,9 @@ export const PRODUCT_DETAILS = {
     "About 5 cm across and 3 cm tall. The charger's cable winds up inside when you twist the top. Tell the studio whether the charger's plug is USB-C or USB-A. Braided cables wind more smoothly than the older rubbery ones.",
   "sofa-armrest-tray":
     "Its length is not confirmed. The size to choose is the width of the sofa's armrest, so the customer should measure that. Use a coaster under hot drinks, because heat can bend PLA.",
-  // Wall mounting is from the owner. The size is an estimate: the exact model was not found.
+  // Wall mounting and the included tube are from the owner. The size is an estimate: the exact model was not found.
   "ribbed-propagation-vase":
-    "Mounts on the wall and holds the cutting in a glass tube; it is not a desk vase. Roughly 8 cm wide and 17 cm tall, which is an estimate. Whether the glass tube is included is not confirmed; the studio can say on WhatsApp.",
+    "Mounts on the wall and holds the cutting in a glass tube; it is not a desk vase. Roughly 8 cm wide and 17 cm tall, which is an estimate. The glass tube is included.",
   "self-locking-towel-hooks-2-pack":
     "Each hook is about 3 cm wide, 6.5 cm tall and 3 cm deep. Holds most ordinary towels; very thick ones may not fit.",
   "remote-control-holder": "About 10 cm tall and 10 cm deep. The 2-slot one is about 6 cm wide and the 4-slot one about 12 cm wide.",

@@ -8,6 +8,8 @@ const MISSING_CODES = new Set(["42P01", "42703", "PGRST200", "PGRST204", "PGRST2
 export function isMissingSchema(error) {
   if (!error) return false;
   if (MISSING_CODES.has(error.code)) return true;
+  // "Could not query the database for the schema cache": the database is down, nothing is missing.
+  if (/^PGRST00\d$/.test(error.code || "")) return false;
   return /does not exist|schema cache|could not find/i.test(String(error.message || ""));
 }
 
