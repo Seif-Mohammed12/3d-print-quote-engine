@@ -6,7 +6,7 @@ const FRANCO_DIGIT_WORD = /^(?=.*[a-z])(?:[a-z]*[23579][a-z]{2,}|[a-z]{2,}[2357]
 const NOT_FRANCO = /^(?:\d+(?:cm|mm|km|kg|gm|in|inch|inches|pcs|pc|piece|pieces|egp|le|nd|rd|th|am|pm|gb|tb|hz|watt|hours?|days?|x)|3d[a-z]*|mp[34]|ps[2-5]|usb[23]|type\d|wh\d+|xm\d|iphone\d+|rtx\d*|gen\d)$/;
 
 /** Words that settle it alone, and words that need company because they also occur in English. */
-const STRONG = new Set("ayez ayz aayez awez momken mumkin bekam bkam lel ezay ezayek ezayak shokran shukran mesh msh mafish kwayes hadeya hedeya enta enti aywa keda kda 3ala 7aga andoko andoku andak andek habib gowa ahlan salam tab3an ayza ayzen feen fein tawseel tawsil betwaslo betwasalo betwasaloo".split(" "));
+const STRONG = new Set("ayez ayz aayez awez momken mumkin bekam bkam lel ezay ezayek ezayak shokran shukran mesh msh mafish kwayes hadeya hedeya enta enti aywa keda kda 3ala 7aga andoko andoku andak andek habib gowa ahlan salam tab3an ayza ayzen feen fein tawseel tawsil betwaslo betwasalo betwasaloo leh leih lazem adfa3 3arboon arboon".split(" "));
 const WEAK = new Set("fe fi el da di dah ana howa heya eh eih ma w wala bas tab le ya kam ala min men la aw kol".split(" "));
 
 function isFranco(text) {
