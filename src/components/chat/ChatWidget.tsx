@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { ASSISTANT_NAME, MAX_MESSAGE_CHARS, whatsappLink } from "../../../shared/assistant.js";
 import { formatEGP } from "@/lib/catalog-format";
 import { ChatError, sendChatMessage, textDirection, type ChatMessage, type ChatProduct } from "@/lib/chat";
+import LaylaFace from "./LaylaFace";
 import LayersIcon from "./LayersIcon";
 
 const GREETING = `Hi, I'm ${ASSISTANT_NAME}, 3D Print It's AI assistant. What are you looking for?`;
@@ -83,7 +84,6 @@ export default function ChatWidget({ hidden, onDisabled }: { hidden: boolean; on
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [tucked, setTucked] = useState(false);
 
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -118,23 +118,12 @@ export default function ChatWidget({ hidden, onDisabled }: { hidden: boolean; on
     }
   }, [visible]);
 
-  // The button steps aside while you scroll down, so it never sits on what you're reading
-  // or reaching for, and comes back as soon as you scroll up.
+  // Lets the page keep room for the button under the footer.
   useEffect(() => {
-    if (open || hidden) return;
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = Math.max(0, window.scrollY);
-      if (Math.abs(y - last) < 8) return;
-      setTucked(y > last && y > 80);
-      last = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      setTucked(false);
-    };
-  }, [open, hidden]);
+    if (hidden) return;
+    document.documentElement.classList.add("has-chat");
+    return () => document.documentElement.classList.remove("has-chat");
+  }, [hidden]);
 
   // Phones: fill the part of the screen the keyboard leaves free, and hold the page still.
   useEffect(() => {
@@ -249,10 +238,14 @@ export default function ChatWidget({ hidden, onDisabled }: { hidden: boolean; on
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Chat with ${ASSISTANT_NAME}, AI assistant`}
-        className={`chat-launcher fixed right-4 z-30 inline-flex h-14 min-w-14 items-center justify-center gap-2.5 border border-rule bg-card text-[15px] font-semibold text-foreground transition-colors hover:border-foreground md:right-6 md:h-12 md:px-4 ${tucked ? "pointer-events-none opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100" : ""}`}
+        className="chat-launcher fixed right-0 z-30 inline-flex h-28 w-8 items-center justify-center border border-r-0 border-rule bg-card pl-1 text-sm font-semibold text-foreground transition-colors hover:border-foreground md:right-6 md:h-14 md:w-auto md:gap-3 md:border-r md:pl-3 md:pr-[18px] md:text-[15px]"
       >
-        <LayersIcon />
-        <span className="hidden md:inline">Ask {ASSISTANT_NAME}</span>
+        {/* Phones get a slim tab on the screen edge, like a sleeve spine; wider screens get the face. */}
+        <span className="chat-launcher-spine absolute inset-y-0 left-0 w-1 bg-ink md:hidden" aria-hidden="true" />
+        <LaylaFace className="hidden w-[38px] md:block" />
+        <span className="chat-launcher-label rotate-180 whitespace-nowrap [writing-mode:vertical-rl] md:rotate-0 md:[writing-mode:horizontal-tb]">
+          Ask {ASSISTANT_NAME}
+        </span>
       </button>
     );
   }
@@ -270,7 +263,7 @@ export default function ChatWidget({ hidden, onDisabled }: { hidden: boolean; on
       className="fixed inset-x-0 top-0 z-[80] flex h-[100dvh] flex-col bg-card text-foreground outline-none focus-visible:outline-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(620px,calc(100dvh-6.5rem))] md:w-[400px] md:border md:border-rule"
     >
       <header className="flex items-center gap-1 border-b border-border py-1.5 pl-4 pr-1.5">
-        <LayersIcon className="mr-2 h-5 w-5 shrink-0" />
+        <LaylaFace className="layla-printing mr-2.5 w-7" />
         <h2 id="chat-title" className="min-w-0 flex-1 text-[15px] font-semibold leading-tight tracking-normal">
           {ASSISTANT_NAME}, AI assistant
         </h2>

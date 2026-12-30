@@ -229,9 +229,78 @@
     bottom: calc(1.5rem + var(--cookie-banner-height, 0px));
   }
 }
+/* Room under the footer, so its last links always clear the button, and so does a field reached by keyboard */
+.has-chat {
+  scroll-padding-bottom: 6rem;
+}
+@media (min-width: 768px) {
+  .has-chat body {
+    padding-bottom: 2rem;
+  }
+}
 @media (max-width: 767px) {
   .has-buy-bar .chat-launcher {
     bottom: calc(1rem + max(72px + env(safe-area-inset-bottom), var(--cookie-banner-height, 0px)));
+  }
+  /* While someone types, the keyboard leaves little room: the button waits until they are done */
+  body:has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"])):focus) .chat-launcher {
+    visibility: hidden;
+  }
+}
+
+/*
+  Product pages keep the colours and buy buttons down the right side, so until there is a free margin
+  for the whole button it becomes the edge tab, face included, and fits inside the page gutter.
+*/
+@media (min-width: 768px) and (max-width: 1519px) {
+  .has-buy-bar .chat-launcher {
+    right: 0;
+    flex-direction: column;
+    gap: 10px;
+    width: 32px;
+    height: 136px;
+    padding: 0 0 0 4px;
+    border-right-width: 0;
+    font-size: 14px;
+  }
+  .has-buy-bar .chat-launcher-spine {
+    display: block;
+  }
+  .has-buy-bar .chat-launcher-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+  .has-buy-bar .chat-launcher .layla-face {
+    width: 22px;
+  }
+}
+
+/* Layla prints herself from the bottom layer up: on hover or focus, and once when the chat opens */
+@keyframes layla-lay {
+  from {
+    transform: scaleX(0);
+  }
+}
+.layla-layer {
+  transform-box: fill-box;
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .layla-printing .layla-layer,
+  .chat-launcher:focus-visible .layla-layer {
+    animation: layla-lay 220ms linear backwards;
+  }
+  .layla-printing .layla-eyes,
+  .chat-launcher:focus-visible .layla-eyes {
+    animation: appear 100ms linear 500ms backwards;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .chat-launcher:hover .layla-layer {
+    animation: layla-lay 220ms linear backwards;
+  }
+  .chat-launcher:hover .layla-eyes {
+    animation: appear 100ms linear 500ms backwards;
   }
 }
 
