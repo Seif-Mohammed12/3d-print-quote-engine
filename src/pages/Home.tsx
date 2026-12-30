@@ -65,7 +65,7 @@ const Home = () => {
         <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(to_left,hsl(var(--background)/0.9)_0%,hsl(var(--background)/0.72)_38%,transparent_60%)] lg:block" aria-hidden="true" />
         <div className="frame relative lg:flex lg:min-h-[min(86vh,820px)] lg:items-end lg:pb-16">
           <div className="pt-8 lg:ml-auto lg:w-[44%] lg:pt-0">
-            <p className="font-semibold">{comingSoon ? "Coming soon" : `Pre-order now. ${PRE_ORDERS[PANELS_SLUG].timing}`}</p>
+            <p className="font-semibold">{comingSoon ? "Coming soon" : `Pre-order now. ${PRE_ORDERS[PANELS_SLUG].starts}`}</p>
             <h1 id="home-title" className="mt-3 text-[48px] font-bold leading-[0.95] tracking-[-0.04em] md:text-[72px] lg:text-[80px] xl:text-[88px]">
               Your PS5,
               <br />

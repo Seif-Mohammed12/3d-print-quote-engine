@@ -42,7 +42,7 @@ describe("a pre-order product page", () => {
     open(PANELS_SLUG);
     expect(screen.queryByText("Buy now")).toBeNull();
     expect(screen.queryByText(/48 hours/)).toBeNull();
-    expect(screen.getByText("Ships from 10 January 2027.")).toBeTruthy();
+    expect(screen.getByText("Made to order. Shipping starts 10 January 2027. Orders after that ship in 3 to 5 days.")).toBeTruthy();
     expect(screen.getByText(/3D renders/)).toBeTruthy();
     expect(screen.queryByText("Pick a colour")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Pre-order · / }));
@@ -100,17 +100,17 @@ describe("orders, emails and Layla", () => {
   it("marks the pre-order in both emails, without an empty colour row", () => {
     const { items, totals } = order(ids.slim).value!;
     expect(totals.total).toBe(1000);
-    expect(items[0].preOrder).toBe("Ships from 10 January 2027.");
+    expect(items[0].preOrder).toBe("Made to order. Shipping starts 10 January 2027. Orders after that ship in 3 to 5 days.");
     const mail = { orderCode: "PO-20261230-AB3D", customer: { name: "T", email: "t@example.com" }, shipping: { method: "pickup" }, payment: { method: "instapay" }, items, totals };
     for (const build of [buildAdminOrderHtml, buildCustomerOrderHtml]) {
-      expect(build(mail as never)).toContain("Pre-order. Ships from 10 January 2027.");
+      expect(build(mail as never)).toContain("Pre-order. Made to order. Shipping starts 10 January 2027. Orders after that ship in 3 to 5 days.");
       expect(build(mail as never)).not.toContain("Primary color");
     }
   });
 
   it("tells Layla the 48 hours doesn't apply, and hides what's only coming soon from the choices", () => {
     const { forPrompt } = toCatalogueEntry({ ...row, in_stock: true, options: [{ name: "Console", values: groups[0].values }] });
-    expect(forPrompt.preOrder).toMatch(/48 hours does not apply.*10 January 2027/);
+    expect(forPrompt.preOrder).toMatch(/48 hours does not apply.*10 January 2027.*3 to 5 days/);
     expect(forPrompt.options?.[0].choices).toEqual([{ label: "PS5 Slim" }]);
     expect(toCatalogueEntry({ ...row, slug: "nami-stand" }).forPrompt.preOrder).toBeUndefined();
   });
