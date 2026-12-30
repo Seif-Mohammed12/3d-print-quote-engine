@@ -37,7 +37,7 @@ export function toCatalogueEntry(row, outOfStockColours = new Set()) {
     summary: row.short || undefined,
     description: row.description || undefined,
     preOrder: preOrderFor(row.slug)
-      ? "This is a pre-order: the usual 48 hours does not apply. The studio confirms the timing after the order."
+      ? `This is a pre-order: the usual 48 hours does not apply. ${preOrderFor(row.slug).timing}`
       : undefined,
     sizeAndFit: PRODUCT_DETAILS[row.slug],
     colours: colours("primary"),

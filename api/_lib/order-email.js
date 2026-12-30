@@ -50,7 +50,7 @@ function itemRows(items, { forAdmin }) {
       return `
         <tr><td colspan="2" style="padding: 10px 0 4px; font-size: 15px; font-weight: 700; color: #1e3a8a; border-top: ${i === 0 ? "none" : "1px solid #e5e7eb"};">Item ${i + 1}</td></tr>
         ${row("Product", `${e(it.name)}${it.brand ? ` (${e(it.brand)})` : ""}`)}
-        ${row("Type", it.isBundle ? "Bundle" : it.preOrder ? "Pre-order. The timing is confirmed after the order." : "Product")}
+        ${row("Type", it.isBundle ? "Bundle" : it.preOrder ? e(`Pre-order. ${it.preOrder}`) : "Product")}
         ${row("Qty", e(it.qty))}
         ${forAdmin ? row("Unit price", `EGP${e(it.unitPrice)}`) : ""}
         ${it.primaryColor ? row("Primary color", e(it.primaryColor)) : ""}

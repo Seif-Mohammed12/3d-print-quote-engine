@@ -264,7 +264,7 @@ export function priceProductOrder(requested, productsById, bundleItemsByProduct 
     items.push({
       itemType: isBundle ? "bundle" : "product",
       isBundle,
-      ...(preOrderFor(row.slug) ? { preOrder: true } : {}),
+      ...(preOrderFor(row.slug) ? { preOrder: preOrderFor(row.slug).timing } : {}),
       productId: row.id,
       brand: row.brand || null,
       name: row.name,
