@@ -4,7 +4,7 @@ export const PANELS_SLUG = "ps5-sunset-panels";
 
 export const PRE_ORDERS = {
   [PANELS_SLUG]: {
-    timing: "Ships from 5 January 2027.",
+    timing: "Ships from 15 January 2027.",
     // Said under the pictures until there are photos of the real thing.
     pictures: "The pictures are 3D renders. The finished panels may look a little different.",
   },
