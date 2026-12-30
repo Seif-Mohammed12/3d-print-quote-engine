@@ -281,7 +281,7 @@ This system replaces an earlier neon-on-navy, glass-card storefront. The user co
 - 1px ruled tables as the main compositional device; no card grids.
 - Corners are square. 2px is the most rounding anything gets.
 - Flat. Depth comes only from rules and a slightly raised graphite panel.
-- Two authored motions, both plastic being laid down: the spine wipe when a colour is chosen, and layers printing from the bottom up while something loads.
+- Two authored motions, both plastic being laid down: the spine wipe when a colour is chosen, and layers printing from the bottom up while something loads. Layla, the chat assistant, is a small figure made of those layers; she prints once on hover, on focus and when the chat opens. On phones, and beside the buy box on product pages, her button is a slim tab on the screen edge, drawn like a sleeve spine.
 
 ## Colors
 
