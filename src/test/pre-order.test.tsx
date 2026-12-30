@@ -42,7 +42,7 @@ describe("a pre-order product page", () => {
     open(PANELS_SLUG);
     expect(screen.queryByText("Buy now")).toBeNull();
     expect(screen.queryByText(/48 hours/)).toBeNull();
-    expect(screen.getByText("Ships from 15 January 2027.")).toBeTruthy();
+    expect(screen.getByText("Ships from 10 January 2027.")).toBeTruthy();
     expect(screen.getByText(/3D renders/)).toBeTruthy();
     expect(screen.queryByText("Pick a colour")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Pre-order · / }));
@@ -79,7 +79,7 @@ describe("the home page opening", () => {
   it("then sells them", () => {
     home();
     expect(screen.queryByText("Coming soon")).toBeNull();
-    expect(screen.getByText("Pre-order now. Ships from 15 January 2027.")).toBeTruthy();
+    expect(screen.getByText("Pre-order now. Ships from 10 January 2027.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Pre-order · / }).getAttribute("href")).toBe(`/products/${PANELS_SLUG}`);
   });
 });
@@ -100,17 +100,17 @@ describe("orders, emails and Layla", () => {
   it("marks the pre-order in both emails, without an empty colour row", () => {
     const { items, totals } = order(ids.slim).value!;
     expect(totals.total).toBe(1000);
-    expect(items[0].preOrder).toBe("Ships from 15 January 2027.");
+    expect(items[0].preOrder).toBe("Ships from 10 January 2027.");
     const mail = { orderCode: "PO-20261230-AB3D", customer: { name: "T", email: "t@example.com" }, shipping: { method: "pickup" }, payment: { method: "instapay" }, items, totals };
     for (const build of [buildAdminOrderHtml, buildCustomerOrderHtml]) {
-      expect(build(mail as never)).toContain("Pre-order. Ships from 15 January 2027.");
+      expect(build(mail as never)).toContain("Pre-order. Ships from 10 January 2027.");
       expect(build(mail as never)).not.toContain("Primary color");
     }
   });
 
   it("tells Layla the 48 hours doesn't apply, and hides what's only coming soon from the choices", () => {
     const { forPrompt } = toCatalogueEntry({ ...row, in_stock: true, options: [{ name: "Console", values: groups[0].values }] });
-    expect(forPrompt.preOrder).toMatch(/48 hours does not apply.*15 January 2027/);
+    expect(forPrompt.preOrder).toMatch(/48 hours does not apply.*10 January 2027/);
     expect(forPrompt.options?.[0].choices).toEqual([{ label: "PS5 Slim" }]);
     expect(toCatalogueEntry({ ...row, slug: "nami-stand" }).forPrompt.preOrder).toBeUndefined();
   });
