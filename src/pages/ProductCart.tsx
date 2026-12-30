@@ -4,12 +4,19 @@ import CartLine from "@/components/cart/CartLine";
 import { useCartProducts } from "@/hooks/use-cart-products";
 import { useCart } from "@/lib/cart-context";
 import { formatEGP } from "@/lib/catalog-format";
+import { preOrderFor } from "../../shared/pre-order.js";
 import { DELIVERY_PRICE_RANGE } from "../../shared/delivery.js";
 
 export default function ProductCart() {
   const navigate = useNavigate();
   const { productCart, clearProductCart, getProductSubtotal } = useCart();
   const { resolve, loading } = useCartProducts();
+  const preOrders = productCart.filter((item) => preOrderFor(resolve(item.brand, item.productId)?.slug)).length;
+  const printed = !preOrders
+    ? "To order, in about 48 hours"
+    : preOrders === productCart.length
+      ? "Pre-order. We confirm the timing after your order."
+      : "About 48 hours, but your cart has a pre-order. We confirm the timing after your order.";
   const count = productCart.reduce((sum, item) => sum + Math.max(1, item.qty || 1), 0);
 
   return (
@@ -62,7 +69,7 @@ export default function ProductCart() {
                 </button>
                 <dl className="ruled mt-6 border-t border-border text-[15px]">
                   {[
-                    ["Printed", "To order, in about 48 hours"],
+                    ["Printed", printed],
                     ["Pay", "50% deposit, by InstaPay, Telda or mobile wallet"],
                     ["Delivery", `Bosta, ${DELIVERY_PRICE_RANGE} for most areas, or free pickup in New Cairo`],
                   ].map(([term, text]) => (

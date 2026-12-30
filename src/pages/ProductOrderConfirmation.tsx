@@ -140,12 +140,13 @@ export default function ProductOrderConfirmation() {
                 <div className="space-y-3">
                   <div className="text-foreground font-medium">Items</div>
                   <ul className="list-disc pl-5 space-y-1">
-                    {order.items.map((it: { name?: string; brand?: string; qty?: number; isBundle?: boolean; bundleItems?: Array<{ name?: string; qty?: number }> }, i: number) => (
+                    {order.items.map((it: { name?: string; brand?: string; qty?: number; isBundle?: boolean; preOrder?: boolean; bundleItems?: Array<{ name?: string; qty?: number }> }, i: number) => (
                       <li key={i}>
                         {it.name}
                         {it.brand ? ` (${String(it.brand).toUpperCase()})` : ""}
                         {it.qty != null ? ` × ${it.qty}` : ""}
                         {it.isBundle ? " [Bundle]" : ""}
+                        {it.preOrder ? " (pre-order)" : ""}
                         {it.isBundle && it.bundleItems?.length
                           ? ` - Includes ${it.bundleItems.map((bundleItem) => `${bundleItem.name}${(bundleItem.qty || 1) > 1 ? ` x${bundleItem.qty}` : ""}`).join(", ")}`
                           : ""}

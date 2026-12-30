@@ -6,6 +6,7 @@ import { LineLoading, SleeveLoading } from "@/components/Loading";
 import ProductLink from "@/components/catalog/ProductLink";
 import Sleeve from "@/components/catalog/Sleeve";
 import CatalogueRow from "@/components/catalog/CatalogueRow";
+import { PANELS_SLUG } from "../../shared/pre-order.js";
 import { useProducts } from "@/hooks/use-brand-products";
 import { catalogueNo, effectivePrice, firstColorHex, formatEGP, productCategoryLabel } from "@/lib/catalog-format";
 
@@ -28,13 +29,17 @@ const terms = [
 const Home = () => {
   const { data: products, isPending, isError } = useProducts();
 
+  // Before the panels are published the opening asks people to message; after, it sells them.
+  const panels = products?.find((p) => p.slug === PANELS_SLUG);
+  const comingSoon = Boolean(products) && !panels;
+
   // The shelf: photographed pieces to browse. Everything else is listed below it.
   const shelf = useMemo(() => (products ?? []).filter((p) => p.images.length > 0).slice(0, 6), [products]);
   const rest = useMemo(() => (products ?? []).filter((p) => !shelf.some((s) => s.id === p.id)), [products, shelf]);
 
   return (
     <Layout>
-      {/* Opening: the PS5 panels, before they go on sale. No price, no order button, no date. */}
+      {/* Opening: the PS5 panels. No date until the studio has one. */}
       <section className="relative lg:min-h-[min(86vh,820px)]" aria-labelledby="home-title">
         <picture>
           <source
@@ -60,19 +65,27 @@ const Home = () => {
         <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(to_left,hsl(var(--background)/0.9)_0%,hsl(var(--background)/0.72)_38%,transparent_60%)] lg:block" aria-hidden="true" />
         <div className="frame relative lg:flex lg:min-h-[min(86vh,820px)] lg:items-end lg:pb-16">
           <div className="pt-8 lg:ml-auto lg:w-[44%] lg:pt-0">
-            <p className="font-semibold">Coming soon</p>
+            <p className="font-semibold">{comingSoon ? "Coming soon" : "Pre-order now"}</p>
             <h1 id="home-title" className="mt-3 text-[48px] font-bold leading-[0.95] tracking-[-0.04em] md:text-[72px] lg:text-[80px] xl:text-[88px]">
               Your PS5,
               <br />
               at sunset.
             </h1>
             <p className="mt-5 max-w-md text-muted-foreground md:text-lg lg:text-foreground/90">
-              Printed panels for the PS5 Slim, wrapped in a matte sunset. Message us and we'll tell you when they're out.
+              {comingSoon
+                ? "Printed panels for the PS5 Slim, wrapped in a matte sunset. Message us and we'll tell you when they're out."
+                : "Two printed panels for the left side of your PS5 Slim, wrapped in a matte sunset, with the badge already on."}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <a href={PANELS_WHATSAPP} className="btn-primary" rel="noopener">
-                Tell me when they're out
-              </a>
+              {comingSoon ? (
+                <a href={PANELS_WHATSAPP} className="btn-primary" rel="noopener">
+                  Tell me when they're out
+                </a>
+              ) : (
+                <Link to={`/products/${PANELS_SLUG}`} className="btn-primary">
+                  Pre-order{panels ? ` · ${formatEGP(effectivePrice(panels))}` : ""}
+                </Link>
+              )}
               <Link to="/products" className="btn-secondary">
                 Browse the shop
               </Link>

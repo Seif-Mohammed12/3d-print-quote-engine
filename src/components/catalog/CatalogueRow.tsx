@@ -1,5 +1,6 @@
 import type { Product } from "@/lib/brand-catalog";
 import { effectivePrice, formatEGP, hasDiscount } from "@/lib/catalog-format";
+import { preOrderFor } from "../../../shared/pre-order.js";
 import ProductLink from "./ProductLink";
 import ProductPhoto from "./ProductPhoto";
 
@@ -29,11 +30,12 @@ export default function CatalogueRow({ product, catalogueNo }: CatalogueRowProps
         <span className="block text-lg font-semibold leading-tight tracking-[-0.01em] group-hover:underline group-hover:decoration-ink group-hover:decoration-2 group-hover:underline-offset-4">
           {product.name}
           {product.isBundle ? <span className="ml-2 text-sm font-normal text-ink">Bundle</span> : null}
+          {preOrderFor(product.slug) ? <span className="ml-2 text-sm font-normal text-ink">Pre-order</span> : null}
         </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{product.short}</span>
       </span>
       <span className="hidden text-sm text-muted-foreground md:block">
-        {product.primaryColors.length} {product.primaryColors.length === 1 ? "colour" : "colours"}
+        {product.primaryColors.length ? `${product.primaryColors.length} ${product.primaryColors.length === 1 ? "colour" : "colours"}` : ""}
       </span>
       <span className="text-right">
         <span className="block font-semibold">{formatEGP(price)}</span>

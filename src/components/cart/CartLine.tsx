@@ -5,6 +5,7 @@ import type { Product, ProductColor } from "@/lib/brand-catalog";
 import { useCart, type ProductCartItem } from "@/lib/cart-context";
 import { formatEGP, imagesForSelection, productHref } from "@/lib/catalog-format";
 import { cn } from "@/lib/utils";
+import { preOrderFor } from "../../../shared/pre-order.js";
 
 function Colour({ color, name, note }: { color?: ProductColor; name?: string; note?: string }) {
   const label = color?.name || name;
@@ -67,6 +68,7 @@ export default function CartLine({ item, product, loading, large = false, onNavi
             </span>
           ))}
         </div>
+        {preOrderFor(product?.slug) ? <p className="mt-1 text-sm text-ink">Pre-order. {preOrderFor(product?.slug)?.timing}</p> : null}
         {item.isBundle && item.bundleItems?.length ? (
           <p className="mt-1 text-sm text-muted-foreground">
             Includes {item.bundleItems.map((b) => `${b.name}${b.qty > 1 ? ` x${b.qty}` : ""}`).join(", ")}
