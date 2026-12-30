@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
+import { brandFontReady } from "@/lib/brand-font";
 import { localStore } from "@/lib/storage";
 
 const COOKIE_CONSENT_KEY = "cookie-consent:v1";
@@ -11,10 +12,15 @@ export default function CookieConsentBanner() {
   const bannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const stored = localStore.getItem(COOKIE_CONSENT_KEY);
-    if (!stored) {
-      setVisible(true);
-    }
+    if (localStore.getItem(COOKIE_CONSENT_KEY)) return;
+    // Shown in the brand font from the start, so its text never re-wraps and grows.
+    let mounted = true;
+    void brandFontReady().then(() => {
+      if (mounted) setVisible(true);
+    });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // The chat button reads this height so it sits above the banner, not under it.
@@ -25,8 +31,11 @@ export default function CookieConsentBanner() {
     const publish = () => root.style.setProperty("--cookie-banner-height", `${banner.offsetHeight}px`);
     publish();
     window.addEventListener("resize", publish);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+    observer?.observe(banner);
     return () => {
       window.removeEventListener("resize", publish);
+      observer?.disconnect();
       root.style.removeProperty("--cookie-banner-height");
     };
   }, [visible]);
