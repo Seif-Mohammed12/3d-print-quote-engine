@@ -5,6 +5,7 @@ import QuickAddProductDialog from "@/components/QuickAddProductDialog";
 import { LineLoading, SleeveLoading } from "@/components/Loading";
 import ProductLink from "@/components/catalog/ProductLink";
 import Sleeve from "@/components/catalog/Sleeve";
+import { preOrderFor } from "../../shared/pre-order.js";
 import { useProducts } from "@/hooks/use-brand-products";
 import type { Product } from "@/lib/brand-catalog";
 import {
@@ -166,9 +167,16 @@ export default function Products() {
                     </p>
                   ) : null}
                   <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
-                    <button type="button" onClick={() => setQuickAddProduct(product)} className="btn-primary min-h-11 text-[15px]">
-                      Add to cart
-                    </button>
+                    {preOrderFor(product.slug) ? (
+                      // What's ready and what's coming soon needs the whole page, not the quick add.
+                      <ProductLink product={product} className="btn-primary min-h-11 text-[15px]" aria-label={`Pre-order ${product.name}`}>
+                        Pre-order
+                      </ProductLink>
+                    ) : (
+                      <button type="button" onClick={() => setQuickAddProduct(product)} className="btn-primary min-h-11 text-[15px]">
+                        Add to cart
+                      </button>
+                    )}
                     <ProductLink product={product} className="btn-secondary min-h-11 px-4 text-[15px]">
                       Details
                     </ProductLink>

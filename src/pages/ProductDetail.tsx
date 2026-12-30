@@ -29,6 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { sizeForCustomers } from "../../shared/product-sizes.js";
+import { preOrderFor } from "../../shared/pre-order.js";
 import { sessionStore } from "@/lib/storage";
 import { DELIVERY_PRICE_RANGE } from "../../shared/delivery.js";
 
@@ -172,6 +173,7 @@ export default function ProductDetail() {
     : optionsBlockedReason(product, optionSelection);
   const hasMultipleImages = images.length > 1;
   const colourNote = photoColourNote(product, currentImage, selectedPrimaryId, selectedSecondaryId);
+  const preOrder = preOrderFor(product.slug);
   const size = sizeForCustomers(product.slug);
   const no = catalogueNo(products, product.id);
   const colourSummary = [selectedPrimary?.name, hasSecondaryColors ? selectedSecondary?.name : null, ...options.map((o) => o.valueLabel)]
@@ -311,6 +313,8 @@ export default function ProductDetail() {
             </p>
           ) : null}
 
+          {preOrder?.pictures ? <p className="mt-3 text-sm text-muted-foreground">{preOrder.pictures}</p> : null}
+
           {hasMultipleImages ? (
             <div className="mt-3 hidden gap-2 overflow-x-auto p-1 md:flex">
               {images.map((src, idx) => (
@@ -370,6 +374,7 @@ export default function ProductDetail() {
                   group={group}
                   value={optionSelection[group.id] || ""}
                   onChange={(valueId) => setOptionSelection((prev) => ({ ...prev, [group.id]: valueId }))}
+                  unavailableLabel={preOrder ? "Soon" : undefined}
                 />
               ))}
             </div>
@@ -380,15 +385,15 @@ export default function ProductDetail() {
             ) : null}
 
             <div className="mt-6 hidden gap-2 md:grid md:grid-cols-[1fr_auto]">
-              <button type="button" onClick={addToCart} className="btn-primary">
-                {justAdded ? "Added" : `Add to cart · ${formatEGP(price)}`}
+              <button type="button" onClick={preOrder ? buyNow : addToCart} className="btn-primary">
+                {preOrder ? `Pre-order · ${formatEGP(price)}` : justAdded ? "Added" : `Add to cart · ${formatEGP(price)}`}
               </button>
-              <button type="button" onClick={buyNow} className="btn-secondary">
-                Buy now
+              <button type="button" onClick={preOrder ? addToCart : buyNow} className="btn-secondary">
+                {!preOrder ? "Buy now" : justAdded ? "Added" : "Add to cart"}
               </button>
             </div>
-            <button type="button" onClick={buyNow} className="btn-secondary mt-4 w-full md:hidden">
-              Buy now
+            <button type="button" onClick={preOrder ? addToCart : buyNow} className="btn-secondary mt-4 w-full md:hidden">
+              {!preOrder ? "Buy now" : justAdded ? "Added" : "Add to cart"}
             </button>
 
             {/* Terms of sale, right where the decision happens */}
@@ -400,8 +405,8 @@ export default function ProductDetail() {
                 </div>
               ) : null}
               <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
-                <dt className="text-muted-foreground">Printed</dt>
-                <dd>To order in PLA or PETG, in about 48 hours</dd>
+                <dt className="text-muted-foreground">{preOrder ? "Pre-order" : "Printed"}</dt>
+                <dd>{preOrder ? preOrder.timing : "To order in PLA or PETG, in about 48 hours"}</dd>
               </div>
               <div className="grid grid-cols-[100px_1fr] gap-4 py-3">
                 <dt className="text-muted-foreground">Pay</dt>
@@ -459,15 +464,15 @@ export default function ProductDetail() {
         ) : null}
       </section>
 
-      {/* Phone buy bar: price, chosen colour and Add to cart in thumb reach */}
+      {/* Phone buy bar: price, choices and the main button in thumb reach */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="frame flex h-[72px] items-center gap-4">
           <div className="min-w-0">
             <p className="text-lg font-bold leading-tight">{formatEGP(price)}</p>
-            <p className="truncate text-sm text-muted-foreground">{colourSummary || "Pick a colour"}</p>
+            <p className="truncate text-sm text-muted-foreground">{colourSummary || (product.primaryColors.length ? "Pick a colour" : "")}</p>
           </div>
-          <button type="button" onClick={addToCart} className="btn-primary min-h-12 flex-1">
-            {justAdded ? "Added" : "Add to cart"}
+          <button type="button" onClick={preOrder ? buyNow : addToCart} className="btn-primary min-h-12 flex-1">
+            {preOrder ? "Pre-order" : justAdded ? "Added" : "Add to cart"}
           </button>
         </div>
       </div>

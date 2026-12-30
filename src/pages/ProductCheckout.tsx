@@ -25,6 +25,7 @@ import { DepositNotice } from "@/components/DepositPanel";
 import { PAYMENT_METHODS, depositFor } from "../../shared/order-deposit.js";
 import { BOSTA_GOVERNORATES, bostaDelivery, findArea, findGovernorate } from "../../shared/bosta.js";
 import { DELIVERY_PRICE_NOTE, DELIVERY_PRICE_RANGE, deliveryCostNote, deliveryPrice, totalLabel } from "../../shared/delivery.js";
+import { preOrderFor } from "../../shared/pre-order.js";
 import { sessionStore } from "@/lib/storage";
 
 type CheckoutMode = "loading" | "single" | "cart" | "empty";
@@ -514,9 +515,11 @@ export default function ProductCheckout() {
                               ) : null}
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
-                              Qty {line.item.qty} • Primary: {line.primary?.name || "—"}
+                              Qty {line.item.qty}
+                              {line.product?.primaryColors.length ? ` • Primary: ${line.primary?.name || "—"}` : ""}
                               {line.hasSecondaryColors ? ` • Secondary: ${line.secondary?.name || "—"}` : ""}
                             </p>
+                            {preOrderFor(line.product?.slug) ? <p className="mt-1 text-xs text-ink">Pre-order. {preOrderFor(line.product?.slug)?.timing}</p> : null}
                             {line.options.length ? (
                               <p className="text-xs text-muted-foreground">{line.options.map((o) => `${o.groupName}: ${o.valueLabel}`).join(" • ")}</p>
                             ) : null}
@@ -550,10 +553,13 @@ export default function ProductCheckout() {
                             </span>
                           ) : null}
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Primary: {primary?.name || "—"}
-                          {hasSingleSecondaryColors ? ` • Secondary: ${secondary?.name || "—"}` : ""}
-                        </p>
+                        {product!.primaryColors.length ? (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Primary: {primary?.name || "—"}
+                            {hasSingleSecondaryColors ? ` • Secondary: ${secondary?.name || "—"}` : ""}
+                          </p>
+                        ) : null}
+                        {preOrderFor(product!.slug) ? <p className="mt-1 text-xs text-ink">Pre-order. {preOrderFor(product!.slug)?.timing}</p> : null}
                         {singleOptions.length ? (
                           <p className="text-xs text-muted-foreground">{singleOptions.map((o) => `${o.groupName}: ${o.valueLabel}`).join(" • ")}</p>
                         ) : null}
@@ -563,7 +569,7 @@ export default function ProductCheckout() {
                           </p>
                         ) : null}
                       </div>
-                      <p className="font-semibold text-primary">{subtotal.toFixed(0)} EGP</p>
+                      <p className="shrink-0 font-semibold text-primary">{subtotal.toFixed(0)} EGP</p>
                     </div>
 
                     <div className="flex items-center justify-between text-sm">

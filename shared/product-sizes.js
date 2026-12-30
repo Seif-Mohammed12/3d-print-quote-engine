@@ -3,6 +3,11 @@
 // If a product is printed at another size, change it here. `unconfirmed` text is for the assistant
 // only: the product page shows no size until the owner confirms it.
 export const PRODUCT_SIZES = {
+  // Fit from the owner, 2026-12-30.
+  "ps5-sunset-panels": {
+    text: "For the PS5 Slim, disc and digital. The original PS5, the PS5 Pro and the full set are coming soon.",
+    note: "Two panels, top and bottom, for the left side only. There is no price or date yet for what is coming soon.",
+  },
   "nami-stand": {
     text: "About 17 cm tall, 8 cm wide and 11.5 cm deep. For phones. Has a channel at the back for a charging cable.",
     note: "Not confirmed for tablets.",

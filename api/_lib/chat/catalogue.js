@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { effectiveUnitPrice } from "../order-pricing.js";
 import { CATALOGUE_TTL_MS } from "./config.js";
+import { preOrderFor } from "../../../shared/pre-order.js";
 import { PRODUCT_DETAILS } from "./product-details.js";
 
 // Every column is named on purpose. Never use "*" here: new columns (costs, notes) must not
@@ -35,6 +36,9 @@ export function toCatalogueEntry(row, outOfStockColours = new Set()) {
     inStock: Boolean(row.in_stock),
     summary: row.short || undefined,
     description: row.description || undefined,
+    preOrder: preOrderFor(row.slug)
+      ? `This is a pre-order: the usual 48 hours does not apply. ${preOrderFor(row.slug).timing}`
+      : undefined,
     sizeAndFit: PRODUCT_DETAILS[row.slug],
     colours: colours("primary"),
   };

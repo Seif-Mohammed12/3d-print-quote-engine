@@ -12,6 +12,8 @@ type OptionPickerProps = {
   value: string;
   onChange: (valueId: string) => void;
   className?: string;
+  /** What to say on values that can't be picked, e.g. "Soon" on a pre-order. */
+  unavailableLabel?: string;
 };
 
 /**
@@ -19,7 +21,7 @@ type OptionPickerProps = {
  * a dropdown, or a box the customer types in (`value` is then the text itself). Unavailable values stay visible but can't be picked. Price changes are shown
  * next to each value; the server recalculates them at checkout.
  */
-export default function OptionPicker({ group, value, onChange, className }: OptionPickerProps) {
+export default function OptionPicker({ group, value, onChange, className, unavailableLabel = "Unavailable" }: OptionPickerProps) {
   if (group.displayType === "text") {
     const id = `opt-${group.id}`;
     const problem = optionTextProblem(group, value);
@@ -83,7 +85,7 @@ export default function OptionPicker({ group, value, onChange, className }: Opti
             <option key={v.id} value={v.id} disabled={!v.isAvailable}>
               {v.label}
               {v.priceDelta ? ` (${deltaText(v.priceDelta)})` : ""}
-              {!v.isAvailable ? " · unavailable" : ""}
+              {!v.isAvailable ? ` · ${unavailableLabel.toLowerCase()}` : ""}
             </option>
           ))}
         </select>
@@ -122,7 +124,9 @@ export default function OptionPicker({ group, value, onChange, className }: Opti
               className={cn(
                 "flex min-h-12 items-center gap-3 border px-3 text-left text-sm transition-colors",
                 active ? "border-foreground bg-secondary text-foreground" : "border-rule text-muted-foreground hover:border-muted-foreground hover:text-foreground",
-                !v.isAvailable && "cursor-not-allowed opacity-50 hover:border-rule hover:text-muted-foreground"
+                !v.isAvailable && "cursor-not-allowed hover:border-rule hover:text-muted-foreground",
+                // What is coming soon should still be easy to read.
+                !v.isAvailable && (unavailableLabel === "Soon" ? "border-dashed" : "opacity-50")
               )}
             >
               {swatches ? (
@@ -131,7 +135,7 @@ export default function OptionPicker({ group, value, onChange, className }: Opti
               <span className="min-w-0 py-2 leading-tight">
                 {v.label}
                 {v.priceDelta ? <span className="num block text-xs text-muted-foreground">{deltaText(v.priceDelta)}</span> : null}
-                {!v.isAvailable ? <span className="block text-xs">Unavailable</span> : null}
+                {!v.isAvailable ? <span className="block text-xs">{unavailableLabel}</span> : null}
               </span>
             </button>
           );

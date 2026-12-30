@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { bostaDelivery } from "../../shared/bosta.js";
+import { preOrderFor } from "../../shared/pre-order.js";
 import { PAYMENT_CHOICES, PAYMENT_METHODS } from "../../shared/order-deposit.js";
 
 // Server-side validation and pricing for orders. The browser's prices, names and totals are
@@ -263,6 +264,7 @@ export function priceProductOrder(requested, productsById, bundleItemsByProduct 
     items.push({
       itemType: isBundle ? "bundle" : "product",
       isBundle,
+      ...(preOrderFor(row.slug) ? { preOrder: preOrderFor(row.slug).timing } : {}),
       productId: row.id,
       brand: row.brand || null,
       name: row.name,

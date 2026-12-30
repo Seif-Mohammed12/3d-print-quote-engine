@@ -4,12 +4,20 @@ import CartLine from "@/components/cart/CartLine";
 import { useCartProducts } from "@/hooks/use-cart-products";
 import { useCart } from "@/lib/cart-context";
 import { formatEGP } from "@/lib/catalog-format";
+import { preOrderFor } from "../../shared/pre-order.js";
 import { DELIVERY_PRICE_RANGE } from "../../shared/delivery.js";
 
 export default function ProductCart() {
   const navigate = useNavigate();
   const { productCart, clearProductCart, getProductSubtotal } = useCart();
   const { resolve, loading } = useCartProducts();
+  const preOrders = productCart.map((item) => preOrderFor(resolve(item.brand, item.productId)?.slug)).filter((entry) => entry !== null);
+  const preOrderTiming = [...new Set(preOrders.map((entry) => entry.timing))].join(" ");
+  const printed = !preOrders.length
+    ? "To order, in about 48 hours"
+    : preOrders.length === productCart.length
+      ? `Pre-order. ${preOrderTiming}`
+      : `About 48 hours. The pre-order in your cart: ${preOrderTiming}`;
   const count = productCart.reduce((sum, item) => sum + Math.max(1, item.qty || 1), 0);
 
   return (
@@ -62,7 +70,7 @@ export default function ProductCart() {
                 </button>
                 <dl className="ruled mt-6 border-t border-border text-[15px]">
                   {[
-                    ["Printed", "To order, in about 48 hours"],
+                    ["Printed", printed],
                     ["Pay", "50% deposit, by InstaPay, Telda or mobile wallet"],
                     ["Delivery", `Bosta, ${DELIVERY_PRICE_RANGE} for most areas, or free pickup in New Cairo`],
                   ].map(([term, text]) => (
