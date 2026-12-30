@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Layout from "@/components/Layout";
 import { LineLoading, SleeveLoading } from "@/components/Loading";
 import ProductLink from "@/components/catalog/ProductLink";
@@ -8,6 +8,9 @@ import Sleeve from "@/components/catalog/Sleeve";
 import CatalogueRow from "@/components/catalog/CatalogueRow";
 import { useProducts } from "@/hooks/use-brand-products";
 import { catalogueNo, effectivePrice, firstColorHex, formatEGP, productCategoryLabel } from "@/lib/catalog-format";
+
+/** Opens WhatsApp with the message written, so the studio can tell people when the panels are out. */
+const PANELS_WHATSAPP = `https://wa.me/201099228486?text=${encodeURIComponent("Hi! Tell me when the PS5 sunset panels are out.")}`;
 
 const commissions = [
   { to: "/quote", title: "Have an STL?", body: "Upload it and get a price in about a minute." },
@@ -31,47 +34,64 @@ const Home = () => {
 
   return (
     <Layout>
-      {/* Opening: one atmospheric image, a short line, one clear action. Nothing priced, nothing to add. */}
-      <section className="relative md:min-h-[min(86vh,820px)]" aria-labelledby="home-title">
-        {/* PHOTO: Lumo Stand close-up, its ribs read as print layers. Swap for shot list #0 (layer close-up) when shot. */}
-        <img
-          src="/images/hero-lumo-1080.webp"
-          srcSet="/images/hero-lumo-1080.webp 1080w, /images/hero-lumo-1920.webp 1920w"
-          sizes="100vw"
-          alt="The Lumo Stand's ribbed, layer-printed surface in burnt orange, with headphones resting on it"
-          width={1920}
-          height={1440}
-          fetchPriority="high"
-          decoding="async"
-          className="aspect-[4/3] w-full bg-black object-cover object-[30%_50%] md:absolute md:inset-0 md:aspect-auto md:h-full md:object-[30%_38%]"
-        />
-        {/* Neutral shade behind the text side so the copy stays readable over the photo */}
-        <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(to_left,hsl(var(--background)/0.88)_0%,hsl(var(--background)/0.6)_38%,transparent_62%)] md:block" aria-hidden="true" />
-        <div className="frame relative md:flex md:min-h-[min(86vh,820px)] md:items-end md:pb-16">
-          <div className="pt-8 md:ml-auto md:w-[56%] md:pt-0 lg:w-[44%]">
-            <h1 id="home-title" className="text-[48px] font-bold leading-[0.95] tracking-[-0.04em] md:text-[72px] lg:text-[88px]">
-              One layer
+      {/* Opening: the PS5 panels, before they go on sale. No price, no order button, no date. */}
+      <section className="relative lg:min-h-[min(86vh,820px)]" aria-labelledby="home-title">
+        <picture>
+          <source
+            media="(min-width: 768px)"
+            srcSet="/images/hero-ps5-wide-1200.webp 1200w, /images/hero-ps5-wide-2000.webp 2000w"
+            sizes="100vw"
+            width={2000}
+            height={1000}
+          />
+          <img
+            src="/images/hero-ps5-phone-750.webp"
+            srcSet="/images/hero-ps5-phone-750.webp 750w, /images/hero-ps5-phone-1200.webp 1200w"
+            sizes="100vw"
+            alt="A PS5 with sunset panels: blue fading through pink to orange, with palm trees and a raised badge, by the water at dusk"
+            width={1200}
+            height={900}
+            fetchPriority="high"
+            decoding="async"
+            className="aspect-[4/3] w-full bg-black object-cover md:aspect-[2/1] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:object-[56%_60%]"
+          />
+        </picture>
+        {/* Neutral shade behind the text side so the copy stays readable over the picture */}
+        <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(to_left,hsl(var(--background)/0.9)_0%,hsl(var(--background)/0.72)_38%,transparent_60%)] lg:block" aria-hidden="true" />
+        <div className="frame relative lg:flex lg:min-h-[min(86vh,820px)] lg:items-end lg:pb-16">
+          <div className="pt-8 lg:ml-auto lg:w-[44%] lg:pt-0">
+            <p className="font-semibold">Coming soon</p>
+            <h1 id="home-title" className="mt-3 text-[48px] font-bold leading-[0.95] tracking-[-0.04em] md:text-[72px] lg:text-[80px] xl:text-[88px]">
+              Your PS5,
               <br />
-              at a time.
+              at sunset.
             </h1>
-            <p className="mt-5 max-w-md text-muted-foreground md:text-lg md:text-foreground/75">
-              We bring ideas to life on our printers in New Cairo: our own designs, or the one you send us.
+            <p className="mt-5 max-w-md text-muted-foreground md:text-lg lg:text-foreground/90">
+              Printed panels for the PS5 Slim, wrapped in a matte sunset. Message us and we'll tell you when they're out.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link to="/products" className="btn-primary">
+              <a href={PANELS_WHATSAPP} className="btn-primary" rel="noopener">
+                Tell me when they're out
+              </a>
+              <Link to="/products" className="btn-secondary">
                 Browse the shop
               </Link>
-              <Link to="/quote" className="btn-secondary group">
-                Get an instant quote <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
             </div>
+            <p className="mt-5 text-sm text-muted-foreground lg:text-foreground/80">Pictured: a 3D render. The finished panels may look a little different.</p>
           </div>
         </div>
-        <Link
-          to="/products/lumo-stand"
-          className="absolute left-4 top-[calc(75vw-2.75rem)] inline-flex min-h-11 items-center text-sm text-foreground/70 hover:text-foreground md:bottom-8 md:left-8 md:top-auto"
-        >
-          Pictured: Lumo Stand →
+      </section>
+
+      {/* Who we are, in one line, for anyone who isn't here for the panels */}
+      <section className="frame mt-14 md:mt-20" aria-labelledby="studio-title">
+        <h2 id="studio-title" className="text-[32px] font-bold leading-[1.02] tracking-[-0.03em] md:text-5xl">
+          One layer at a time.
+        </h2>
+        <p className="mt-4 max-w-md text-muted-foreground md:text-lg">
+          We bring ideas to life on our printers in New Cairo: our own designs, or the one you send us.
+        </p>
+        <Link to="/quote" className="link-quiet mt-2 inline-flex min-h-11 items-center text-[15px]">
+          Get an instant quote
         </Link>
       </section>
 
