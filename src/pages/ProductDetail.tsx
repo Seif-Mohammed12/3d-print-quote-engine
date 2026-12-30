@@ -1,4 +1,5 @@
 import Layout from "@/components/Layout";
+import { LineLoading, SleeveLoading } from "@/components/Loading";
 import ProductPhoto from "@/components/catalog/ProductPhoto";
 import Sleeve from "@/components/catalog/Sleeve";
 import ColorPicker from "@/components/catalog/ColorPicker";
@@ -107,12 +108,21 @@ export default function ProductDetail() {
   if (isPending && !product) {
     return (
       <Layout>
-        <div className="frame grid gap-6 pt-4 md:grid-cols-12 md:gap-10 md:pt-10" aria-busy="true" aria-label="Loading product">
-          <div className="aspect-square animate-pulse bg-card md:col-span-7" />
-          <div className="space-y-3 md:col-span-5">
-            <div className="h-11 w-3/4 animate-pulse bg-card" />
-            <div className="h-5 w-1/2 animate-pulse bg-card" />
-            <div className="mt-8 h-12 w-full animate-pulse bg-card" />
+        <div className="frame grid min-h-screen content-start gap-6 pb-28 pt-12 md:grid-cols-12 md:gap-10" role="status">
+          <span className="sr-only">Loading product</span>
+          <div className="md:col-span-7">
+            <SleeveLoading />
+          </div>
+          <div className="md:col-span-5">
+            <LineLoading className="h-10 w-3/4 md:h-14" />
+            <LineLoading className="mt-4 h-5 w-full" />
+            <LineLoading className="mt-6 h-8 w-32" />
+            <div className="mt-8 flex gap-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <LineLoading key={i} className="h-12 w-20" />
+              ))}
+            </div>
+            <LineLoading className="mt-8 h-12 w-full" />
           </div>
         </div>
       </Layout>
@@ -250,6 +260,7 @@ export default function ProductDetail() {
         {/* Gallery */}
         <div className="md:col-span-7">
           <div
+            className="main-photo"
             onTouchStart={(e) => {
               touchStartX.current = e.touches[0].clientX;
             }}

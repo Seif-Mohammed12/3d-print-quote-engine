@@ -44,7 +44,7 @@ const Navbar = () => {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-background">
+      <header className="site-nav fixed inset-x-0 top-0 z-40 border-b border-border bg-background">
         <div className="frame flex h-14 items-center justify-between gap-6">
           <Link to="/" className="inline-flex min-h-11 items-center text-foreground" aria-label="3D Print It, home">
             <BrandLogo size={28} />

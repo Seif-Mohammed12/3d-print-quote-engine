@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Layout from "@/components/Layout";
 import QuickAddProductDialog from "@/components/QuickAddProductDialog";
+import { LineLoading, SleeveLoading } from "@/components/Loading";
+import ProductLink from "@/components/catalog/ProductLink";
 import Sleeve from "@/components/catalog/Sleeve";
 import { useProducts } from "@/hooks/use-brand-products";
 import type { Product } from "@/lib/brand-catalog";
@@ -13,7 +15,6 @@ import {
   hasDiscount,
   productCategoryKey,
   productCategoryLabel,
-  productHref,
   storefrontCategories,
 } from "@/lib/catalog-format";
 
@@ -103,11 +104,12 @@ export default function Products() {
           </div>
         ) : isPending ? (
           <div className="grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-            {Array.from({ length: 3 }).map((_, i) => (
+            {Array.from({ length: 6 }).map((_, i) => (
               <div key={i}>
-                <div className="aspect-[3/2] animate-pulse bg-card" />
-                <div className="mt-4 h-6 w-2/3 animate-pulse bg-card" />
-                <div className="mt-2 h-4 w-1/3 animate-pulse bg-card" />
+                <SleeveLoading delay={i * 0.3} />
+                <LineLoading className="mt-5 h-6 w-2/3" />
+                <LineLoading className="mt-3 h-4 w-1/3" />
+                <LineLoading className="mt-5 h-11 w-full" />
               </div>
             ))}
           </div>
@@ -128,7 +130,7 @@ export default function Products() {
               const no = catalogueNo(products, product.id);
               return (
                 <li key={product.id} className="flex flex-col">
-                  <Link to={productHref(product)} className="group block" aria-label={`${product.name}, ${formatEGP(effectivePrice(product))}`}>
+                  <ProductLink product={product} className="group block" aria-label={`${product.name}, ${formatEGP(effectivePrice(product))}`}>
                     <Sleeve
                       src={product.images[0]}
                       alt=""
@@ -137,13 +139,13 @@ export default function Products() {
                       spineColors={product.primaryColors.map((c) => c.hex)}
                       loading={idx < 2 ? "eager" : "lazy"}
                     />
-                  </Link>
+                  </ProductLink>
                   <div className="mt-3 flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <h2 className="text-xl font-semibold leading-tight tracking-[-0.015em]">
-                        <Link to={productHref(product)} className="inline-block py-2.5 hover:underline hover:decoration-ink hover:decoration-2 hover:underline-offset-4">
+                        <ProductLink product={product} className="inline-block py-2.5 hover:underline hover:decoration-ink hover:decoration-2 hover:underline-offset-4">
                           {product.name}
-                        </Link>
+                        </ProductLink>
                       </h2>
                       <p className="text-sm text-muted-foreground">
                         {productCategoryLabel(product)}
@@ -167,9 +169,9 @@ export default function Products() {
                     <button type="button" onClick={() => setQuickAddProduct(product)} className="btn-primary min-h-11 text-[15px]">
                       Add to cart
                     </button>
-                    <Link to={productHref(product)} className="btn-secondary min-h-11 px-4 text-[15px]">
+                    <ProductLink product={product} className="btn-secondary min-h-11 px-4 text-[15px]">
                       Details
-                    </Link>
+                    </ProductLink>
                   </div>
                 </li>
               );

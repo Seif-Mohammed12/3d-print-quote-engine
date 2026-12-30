@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
 import type { Product } from "@/lib/brand-catalog";
-import { effectivePrice, formatEGP, hasDiscount, productHref } from "@/lib/catalog-format";
+import { effectivePrice, formatEGP, hasDiscount } from "@/lib/catalog-format";
+import ProductLink from "./ProductLink";
 import ProductPhoto from "./ProductPhoto";
 
 type CatalogueRowProps = {
@@ -12,8 +12,8 @@ type CatalogueRowProps = {
 export default function CatalogueRow({ product, catalogueNo }: CatalogueRowProps) {
   const price = effectivePrice(product);
   return (
-    <Link
-      to={productHref(product)}
+    <ProductLink
+      product={product}
       className="group grid grid-cols-[80px_1fr_auto] items-center gap-3 py-4 md:grid-cols-[64px_112px_1fr_auto_88px] lg:grid-cols-[88px_112px_1fr_140px_120px] md:gap-6"
     >
       <span className="hidden text-sm text-ink md:block">{catalogueNo}</span>
@@ -41,6 +41,6 @@ export default function CatalogueRow({ product, catalogueNo }: CatalogueRowProps
           <span className="block text-xs text-muted-foreground line-through">{formatEGP(product.basePrice)}</span>
         ) : null}
       </span>
-    </Link>
+    </ProductLink>
   );
 }

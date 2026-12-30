@@ -1,9 +1,14 @@
-import { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { isTransitioning } from "@/lib/page-transition";
+import { cn } from "@/lib/utils";
 
-const Layout = ({ children }: { children: ReactNode }) => (
+const Layout = ({ children }: { children: ReactNode }) => {
+  // A page opened by a photo transition is already being faded in by the browser.
+  const [fadeIn] = useState(() => !isTransitioning());
+  return (
   <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen flex-col">
       <a
@@ -13,12 +18,13 @@ const Layout = ({ children }: { children: ReactNode }) => (
         Skip to content
       </a>
       <Navbar />
-      <main id="main" className="flex-1 pt-14">
+      <main id="main" className={cn("flex-1 pt-14", fadeIn && "page-in")}>
         {children}
       </main>
       <Footer />
     </div>
   </MotionConfig>
-);
+  );
+};
 
 export default Layout;

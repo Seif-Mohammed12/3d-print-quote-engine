@@ -22,10 +22,24 @@
     <meta property="og:description" content="Bringing your ideas to life, one layer at a time. 3D printing in New Cairo since 2021." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Not render-blocking, so the loading screen below shows without waiting for the font -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..800&family=Noto+Sans+Arabic:wght@400..700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..800&family=Noto+Sans+Arabic:wght@400..700&display=swap" /></noscript>
+    <link rel="preload" as="image" href="/brand/mark-orange.svg" />
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app starts; RouteFallback.tsx carries on from here with the same markup -->
+      <div class="boot">
+        <span class="print-mark" aria-hidden="true">
+          <img src="/brand/mark-orange.svg" alt="" />
+          <img src="/brand/mark-orange.svg" alt="" class="print-layers" />
+          <span class="print-head"></span>
+        </span>
+        <p class="slow-note">Still loading. Hang on a moment.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

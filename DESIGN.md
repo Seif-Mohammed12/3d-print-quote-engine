@@ -281,7 +281,7 @@ This system replaces an earlier neon-on-navy, glass-card storefront. The user co
 - 1px ruled tables as the main compositional device; no card grids.
 - Corners are square. 2px is the most rounding anything gets.
 - Flat. Depth comes only from rules and a slightly raised graphite panel.
-- One authored motion: the spine wipe when a colour is chosen.
+- Two authored motions, both plastic being laid down: the spine wipe when a colour is chosen, and layers printing from the bottom up while something loads.
 
 ## Colors
 
@@ -422,7 +422,9 @@ Fixed to the bottom of the product page on phones only: price, chosen colour and
 The cart slides in from the right: full screen on phones, a 460px panel from 640px up. Each line shows the 4:3 photo in the chosen colour, a 12px colour chip with its name, the options, a stepper and the price. The subtotal and a full-width Checkout stay fixed at the bottom on raised graphite. The full cart page uses the same lines with a larger photo and a ruled summary beside them.
 
 ### Named Rules
-**The Spine Rule.** The sleeve spine is the only moving part on the page itself. Choosing a colour wipes it; nothing else animates on its own (the cart panel and dialogs move only when opened or closed). Under reduced motion, animations and transitions collapse to instant. Content never fades or slides up on scroll.
+**The Spine Rule.** The sleeve spine is the only moving part on the page itself. Choosing a colour wipes it; nothing else animates on its own once the page has loaded (the cart panel and dialogs move only when opened or closed). Under reduced motion, animations and transitions collapse to instant. Content never fades or slides up on scroll.
+
+**The Printing Rule.** Waiting looks like printing. Layers build from the bottom up (`print-up`, 2.6s, 20 steps) behind a small print head: the cube mark on first load, empty 4:3 frames where photos will go (`Loading.tsx`). A photo that took longer than 150ms is printed in over its placeholder (`print-in`, 700ms). Placeholders keep the exact shape of what replaces them. No spinners, no pulsing blocks. Opening a product grows its photo from the list into the product page (460ms); other pages fade in over 220ms, and a page that is slow to download draws one 2px ink line along the top.
 
 ## Do's and Don'ts
 
@@ -434,7 +436,7 @@ The cart slides in from the right: full screen on phones, a 460px panel from 640
 - **Do** name every colour visibly next to its swatch.
 - **Do** keep every touch target at least 44px, and keep the phone buy bar and toast offsets clear of each other.
 - **Do** use the dashed Photo Pending plate, with its shot-list description, wherever a real photo is missing.
-- **Do** respect `prefers-reduced-motion`. The spine wipe is the one authored animation (520ms, `cubic-bezier(0.16, 1, 0.3, 1)`).
+- **Do** respect `prefers-reduced-motion`. Without motion, finished print layers stay still, photos and pages simply appear, and the product photo does not travel.
 
 ### Don't:
 - **Don't** round corners past 2px, and don't use pill shapes.

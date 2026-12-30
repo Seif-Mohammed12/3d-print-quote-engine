@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -11,46 +11,47 @@ import ScrollToTop from "@/components/ScrollToTop";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import RouteFallback from "@/components/RouteFallback";
+import PageProgress from "@/components/PageProgress";
+import { lazyPage, ProductDetailPage } from "@/lib/lazy-page";
 import CartPanel from "@/components/cart/CartPanel";
 import ChatGate from "@/components/chat/ChatGate";
-const Index = lazy(() => import("./pages/Index"));
-const Services = lazy(() => import("./pages/Services"));
-const Products = lazy(() => import("./pages/Products"));
-const ProductDetail = lazy(() => import("./pages/ProductDetail"));
-const Gallery = lazy(() => import("./pages/Gallery"));
-const About = lazy(() => import("./pages/About"));
-const Contact = lazy(() => import("./pages/Contact"));
-const TrackOrder = lazy(() => import("./pages/TrackOrder"));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
-const TermsOfService = lazy(() => import("./pages/TermsOfService"));
-const RefundPolicy = lazy(() => import("./pages/RefundPolicy"));
-const Quote = lazy(() => import("./pages/Quote"));
-const QuoteRequest = lazy(() => import("./pages/QuoteRequest"));
-const QuoteConfirmation = lazy(() => import("./pages/QuoteConfirmation"));
-const Cart = lazy(() => import("./pages/Cart"));
-const Checkout = lazy(() => import("./pages/Checkout"));
-const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
-const ProductCheckout = lazy(() => import("./pages/ProductCheckout"));
-const ProductOrderConfirmation = lazy(() => import("./pages/ProductOrderConfirmation"));
-const ProductCart = lazy(() => import("./pages/ProductCart"));
-const Login = lazy(() => import("./pages/Login"));
-const Signup = lazy(() => import("./pages/Signup"));
-const AuthCallback = lazy(() => import("./pages/AuthCallback"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Account = lazy(() => import("./pages/Account"));
-const Orders = lazy(() => import("./pages/Orders"));
-const OrderDetail = lazy(() => import("./pages/OrderDetail"));
-const AdminToday = lazy(() => import("./pages/admin/AdminToday"));
-const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
-const AdminQuotes = lazy(() => import("./pages/admin/AdminQuotes"));
-const AdminCatalogue = lazy(() => import("./pages/admin/AdminCatalogue"));
-const AdminColours = lazy(() => import("./pages/admin/AdminColours"));
-const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
-const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers"));
-const AdminInsights = lazy(() => import("./pages/admin/AdminInsights"));
-const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
-const AdminStats = lazy(() => import("./pages/admin/AdminStats"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const Index = lazyPage(() => import("./pages/Index"));
+const Services = lazyPage(() => import("./pages/Services"));
+const Products = lazyPage(() => import("./pages/Products"));
+const Gallery = lazyPage(() => import("./pages/Gallery"));
+const About = lazyPage(() => import("./pages/About"));
+const Contact = lazyPage(() => import("./pages/Contact"));
+const TrackOrder = lazyPage(() => import("./pages/TrackOrder"));
+const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazyPage(() => import("./pages/TermsOfService"));
+const RefundPolicy = lazyPage(() => import("./pages/RefundPolicy"));
+const Quote = lazyPage(() => import("./pages/Quote"));
+const QuoteRequest = lazyPage(() => import("./pages/QuoteRequest"));
+const QuoteConfirmation = lazyPage(() => import("./pages/QuoteConfirmation"));
+const Cart = lazyPage(() => import("./pages/Cart"));
+const Checkout = lazyPage(() => import("./pages/Checkout"));
+const OrderConfirmation = lazyPage(() => import("./pages/OrderConfirmation"));
+const ProductCheckout = lazyPage(() => import("./pages/ProductCheckout"));
+const ProductOrderConfirmation = lazyPage(() => import("./pages/ProductOrderConfirmation"));
+const ProductCart = lazyPage(() => import("./pages/ProductCart"));
+const Login = lazyPage(() => import("./pages/Login"));
+const Signup = lazyPage(() => import("./pages/Signup"));
+const AuthCallback = lazyPage(() => import("./pages/AuthCallback"));
+const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
+const Account = lazyPage(() => import("./pages/Account"));
+const Orders = lazyPage(() => import("./pages/Orders"));
+const OrderDetail = lazyPage(() => import("./pages/OrderDetail"));
+const AdminToday = lazyPage(() => import("./pages/admin/AdminToday"));
+const AdminOrders = lazyPage(() => import("./pages/admin/AdminOrders"));
+const AdminQuotes = lazyPage(() => import("./pages/admin/AdminQuotes"));
+const AdminCatalogue = lazyPage(() => import("./pages/admin/AdminCatalogue"));
+const AdminColours = lazyPage(() => import("./pages/admin/AdminColours"));
+const AdminCategories = lazyPage(() => import("./pages/admin/AdminCategories"));
+const AdminCustomers = lazyPage(() => import("./pages/admin/AdminCustomers"));
+const AdminInsights = lazyPage(() => import("./pages/admin/AdminInsights"));
+const AdminSettings = lazyPage(() => import("./pages/admin/AdminSettings"));
+const AdminStats = lazyPage(() => import("./pages/admin/AdminStats"));
+const NotFound = lazyPage(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
@@ -72,9 +73,10 @@ const App = () => (
         <TooltipProvider>
           <Sonner />
           {/* Navigations run as transitions so the current page stays on screen
-              while the next lazy chunk loads; the skeleton only shows on first load. */}
+              while the next one downloads (PageProgress); RouteFallback only shows on first load. */}
           <BrowserRouter future={{ v7_startTransition: true }}>
             <ScrollToTop />
+            <PageProgress />
             <CookieConsentBanner />
             <PageBoundary>
             <Suspense fallback={<RouteFallback />}>
@@ -82,7 +84,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/services" element={<Services />} />
             <Route path="/products" element={<Products />} />
-            <Route path="/products/:productId" element={<ProductDetail />} />
+            <Route path="/products/:productId" element={<ProductDetailPage />} />
             <Route path="/pforge" element={<Navigate to="/products" replace />} />
             <Route path="/pforge/:productId" element={<LegacyProductRedirect />} />
             <Route path="/printique" element={<Navigate to="/products" replace />} />
